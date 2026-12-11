@@ -197,6 +197,46 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .balance-card{padding-right: 16px; padding-bottom: 50px;}
     .btn-withdraw{ top: auto; bottom: 12px; transform: none; width: calc(100% - 32px); }
 }
+
+/* ================= МОДАЛКА ПОЛИТИКИ И КУКИ ================= */
+.policy-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(10, 14, 23, 0.95); z-index: 9999;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(5px); opacity: 1; transition: opacity 0.3s;
+}
+.policy-overlay.hidden-policy { opacity: 0; pointer-events: none; }
+.policy-box {
+    background: #151d31; border: 1px solid #26324d; border-radius: 18px;
+    padding: 30px; max-width: 480px; width: 90%; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+}
+.policy-box h2 { color: #f5c542; margin-bottom: 20px; font-size: 22px; }
+.policy-check {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 15px; text-align: left; cursor: pointer;
+}
+.policy-check input { width: 24px; height: 24px; accent-color: #3b5bdb; cursor: pointer; }
+.policy-check span { font-size: 14px; color: #e5e7eb; }
+.policy-link-btn {
+    background: none; border: none; color: #7ea2ff;
+    text-decoration: underline; cursor: pointer; font-size: 13px;
+    margin-bottom: 25px; display: inline-block;
+}
+.policy-btn {
+    width: 100%; padding: 15px; font-size: 16px; font-weight: 800;
+    border: none; border-radius: 12px; cursor: not-allowed;
+    background: #3a4560; color: #8b98b5; transition: 0.2s;
+}
+.policy-btn.active { background: #3b5bdb; color: #fff; cursor: pointer; }
+.policy-btn.active:hover { background: #4a6ae8; }
+
+.policy-text-box {
+    display: none; text-align: left; font-size: 13px; color: #9ca3af;
+    max-height: 250px; overflow-y: auto; margin-bottom: 20px;
+    background: #0f1626; padding: 15px; border-radius: 10px;
+    border: 1px solid #2b3752; line-height: 1.5;
+}
 </style>
 </head>
 <body>
@@ -343,13 +383,39 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <div class="toast" id="toast">Ошибка</div>
 <div class="gold-anim" id="goldAnim">+100 🪙</div>
 
+<!-- ================= МОДАЛКА ПОЛИТИКИ И КУКИ ================= -->
+<div class="policy-overlay" id="policyOverlay">
+    <div class="policy-box">
+        <h2>Добро пожаловать в GetLeafCase</h2>
+        
+        <div id="policyMainScreen">
+            <label class="policy-check">
+                <input type="checkbox" id="checkCookies">
+                <span>Я принимаю <b>файлы cookies</b></span>
+            </label>
+            <label class="policy-check">
+                <input type="checkbox" id="checkPolicy">
+                <span>Я принимаю <b>политику сайта</b></span>
+            </label>
+            <button class="policy-link-btn" id="showPolicyBtn">Читать политику сайта</button>
+            <button class="policy-btn" id="policyContinueBtn" disabled>Продолжить</button>
+        </div>
+
+        <div id="policyTextScreen" style="display:none;">
+            <div class="policy-text-box" style="display:block;">
+                Этот сайт является азартным. В случае проигрыша всего или же в обратном случае сайт не несет никакой вины, а только выполняет функции вывода, а также функции только предоставления разных азартных товаров. В случае принятия политики вы подтверждаете свое совершеннолетие, а также вменяемость поступков. Сайт или же admin и его работники имеют доступ к базе данных с вашими паролями, почтами. В случае нарушения политики вы будете мгновенно заблокированы командой по уменьшению случаев мошенничества. Сайт является только способом повеселиться и испытать азарт, и не нужно воспринимать его как полноценный источник дохода. Стоит учитывать то, что казино всегда выигрывает, а игрокам не может везти бесконечно.
+            </div>
+            <button class="policy-btn active" id="backToPolicyBtn">← Вернуться</button>
+        </div>
+    </div>
+</div>
+
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-// ВАШ КОНФИГ ОТ FIREBASE
 const firebaseConfig = {
   apiKey: "AIzaSyDwNuMZy6z8ZtzDELq075wmcaK_3tFhn_Q",
   authDomain: "getleafcase-d7a1a.firebaseapp.com",
@@ -360,12 +426,10 @@ const firebaseConfig = {
   measurementId: "G-BQXWNLKB2E"
 };
 
-// Инициализация Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Делаем переменные доступными для обычного скрипта
 window.firebaseAuth = auth;
 window.firebaseDb = db;
 window.firebaseLibs = {
@@ -422,7 +486,7 @@ const state={
     selectedCasePrice:0, currentWinItem:null, isSpinning:false,
     freeWithdrawUsed:false,
     offersClaimed:false,
-    user: null // Для хранения данных пользователя из Firebase
+    user: null
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
@@ -455,7 +519,7 @@ const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
 
 // ==========================================
-// ИНТЕГРАЦИЯ С FIREBASE (ЖДЕМ ЗАГРУЗКИ МОДУЛЕЙ)
+// ИНТЕГРАЦИЯ С FIREBASE
 // ==========================================
 let auth, db, firebaseLibs;
 
@@ -464,18 +528,16 @@ function initFirebase() {
     db = window.firebaseDb;
     firebaseLibs = window.firebaseLibs;
 
-    // Слушаем состояние авторизации
     firebaseLibs.onAuthStateChanged(auth, (user) => {
         if (user) {
             state.user = user;
             state.registered = true;
-            // Загружаем баланс из БД
             loadUserBalance(user.uid);
             document.getElementById('btnLogin').textContent = 'Выйти';
         } else {
             state.user = null;
             state.registered = false;
-            setBalance(0); // Сбрасываем баланс на экране
+            setBalance(0);
             document.getElementById('btnLogin').textContent = 'Войти';
         }
     });
@@ -503,7 +565,6 @@ async function updateUserBalance(newBalance) {
     }
 }
 
-// Переопределяем функцию setBalance, чтобы она сохраняла в БД
 const oldSetBalance = setBalance;
 window.setBalance = function(v) {
     oldSetBalance(v);
@@ -512,8 +573,51 @@ window.setBalance = function(v) {
     }
 };
 
-// Запускаем инициализацию, когда модули загрузятся
 setTimeout(initFirebase, 500); 
+
+// ==========================================
+// ЛОГИКА ПОЛИТИКИ (Добавлена внутрь скрипта)
+// ==========================================
+const checkCookies = document.getElementById('checkCookies');
+const checkPolicy = document.getElementById('checkPolicy');
+const policyContinueBtn = document.getElementById('policyContinueBtn');
+const policyOverlay = document.getElementById('policyOverlay');
+const policyMainScreen = document.getElementById('policyMainScreen');
+const policyTextScreen = document.getElementById('policyTextScreen');
+
+if (localStorage.getItem('getleaf_policy_accepted') === 'true') {
+    policyOverlay.classList.add('hidden-policy');
+}
+
+function validatePolicy() {
+    if (checkCookies.checked && checkPolicy.checked) {
+        policyContinueBtn.disabled = false;
+        policyContinueBtn.classList.add('active');
+    } else {
+        policyContinueBtn.disabled = true;
+        policyContinueBtn.classList.remove('active');
+    }
+}
+
+checkCookies.addEventListener('change', validatePolicy);
+checkPolicy.addEventListener('change', validatePolicy);
+
+document.getElementById('showPolicyBtn').addEventListener('click', () => {
+    policyMainScreen.style.display = 'none';
+    policyTextScreen.style.display = 'block';
+});
+
+document.getElementById('backToPolicyBtn').addEventListener('click', () => {
+    policyMainScreen.style.display = 'block';
+    policyTextScreen.style.display = 'none';
+});
+
+policyContinueBtn.addEventListener('click', () => {
+    if (!policyContinueBtn.disabled) {
+        localStorage.setItem('getleaf_policy_accepted', 'true');
+        policyOverlay.classList.add('hidden-policy');
+    }
+});
 
 // ==========================================
 
@@ -577,7 +681,6 @@ document.getElementById('modalBackBtn').addEventListener('click', () => {
 
 document.getElementById('btnLogin').addEventListener('click',()=>{
     if (state.user) {
-        // Выход из аккаунта
         if (window.firebaseLibs) {
             window.firebaseLibs.signOut(auth);
             showToast('Вы вышли из аккаунта');
@@ -628,7 +731,6 @@ function validateLoginStep1(){
 loginEmail.addEventListener('input', validateLoginStep1);
 loginPassword.addEventListener('input', validateLoginStep1);
 
-// ВХОД ЧЕРЕЗ FIREBASE
 loginNext.addEventListener('click', async () => {
     if(loginNext.disabled) return;
     const email = loginEmail.value.trim();
@@ -643,17 +745,14 @@ loginNext.addEventListener('click', async () => {
     loginNext.disabled = true;
 
     try {
-        // Пытаемся войти
         await window.firebaseLibs.signInWithEmailAndPassword(auth, email, password);
         loginMsg.textContent = 'Вход выполнен!';
         loginMsg.className = 'msg success';
         setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
     } catch (error) {
-        // Если пользователь не найден, предлагаем зарегистрироваться
         if (error.code === 'auth/user-not-found') {
             try {
                 await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
-                // Создаем запись в базе данных для нового пользователя
                 await window.firebaseLibs.setDoc(window.firebaseLibs.doc(db, "users", auth.currentUser.uid), {
                     email: email,
                     balance: 0,
@@ -697,7 +796,7 @@ loginSubmit.addEventListener('click',()=>{
     setTimeout(()=>{showScreen('screen-home');loginMsg.textContent=''; resetLogin();},900)
 });
 
-// ПРОМОКОДЫ
+// ПРОМОКОДЫ (Здесь удален старый код a1234567890b)
 const promoInput=document.getElementById('promoInput'),promoRun=document.getElementById('promoRun'),promoMsg=document.getElementById('promoMsg');
 function resetPromo(){promoInput.value='';promoRun.classList.remove('active');promoRun.disabled=true;promoMsg.textContent=''}
 promoInput.addEventListener('input',()=>{
@@ -708,24 +807,11 @@ promoInput.addEventListener('input',()=>{
 promoRun.addEventListener('click',()=>{
     if(promoRun.disabled)return;
     const code=promoInput.value.trim();
-    if (state.usedPromos.has(code)) {
-        promoMsg.textContent = 'Этот промокод уже был активирован!';
-        promoMsg.className = 'msg error';
-        return;
-    }
-    if(code === 'a1234567890b'){
-        window.setBalance(state.balance + 3000);
-        playGoldAnim(3000);
-        state.usedPromos.add(code);
-        promoMsg.textContent='Промокод активирован! +3000 Gold';
-        promoMsg.className='msg success';
-        promoInput.value='';
-        promoRun.classList.remove('active');
-        promoRun.disabled=true;
-    } else {
-        promoMsg.textContent='Такого промокода нет';
-        promoMsg.className='msg error';
-    }
+    
+    // ЗДЕСЬ БУДЕТ ПРОВЕРКА ИЗ БАЗЫ ДАННЫХ (в следующем обновлении)
+    // Пока просто заглушка
+    promoMsg.textContent='Такого промокода нет';
+    promoMsg.className='msg error';
 });
 
 // СОЗДАНИЕ И ГЕНЕРАЦИЯ
@@ -863,7 +949,6 @@ wmSubmit.addEventListener('click', async ()=>{
     if(!state.registered) maxAmount=Math.min(maxAmount,W_MAX_UNREG);
     if(id.length<8||id.length>9||amount<W_MIN||amount>maxAmount||isNaN(pattern)||pattern<1||pattern>999)return;
 
-    // Отправляем в Firebase
     if (window.firebaseLibs) {
         try {
             await window.firebaseLibs.addDoc(window.firebaseLibs.collection(db, "withdrawals"), {
