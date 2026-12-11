@@ -410,35 +410,6 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     </div>
 </div>
 
-<!-- Firebase SDK -->
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDwNuMZy6z8ZtzDELq075wmcaK_3tFhn_Q",
-  authDomain: "getleafcase-d7a1a.firebaseapp.com",
-  projectId: "getleafcase-d7a1a",
-  storageBucket: "getleafcase-d7a1a.firebasestorage.app",
-  messagingSenderId: "830017734769",
-  appId: "1:830017734769:web:a166a951a8c578476273d0",
-  measurementId: "G-BQXWNLKB2E"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-window.firebaseAuth = auth;
-window.firebaseDb = db;
-window.firebaseLibs = {
-    doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp,
-    createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut
-};
-</script>
-
-<!-- Основной скрипт логики -->
 <script>
 const casesData = [
     { id: 'c1', name: 'Безумный Карнавал', price: 25, img: 'images/boxs/case1.jpg' },
@@ -485,8 +456,7 @@ const state={
     usedPromos:new Set(), selectedCaseId:null,
     selectedCasePrice:0, currentWinItem:null, isSpinning:false,
     freeWithdrawUsed:false,
-    offersClaimed:false,
-    user: null
+    offersClaimed:false
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
@@ -505,7 +475,7 @@ function showScreen(id){
     }
 }
 const balanceValue=document.getElementById('balanceValue');
-function setBalance(v){state.balance=v;balanceValue.textContent=v;validateWithdraw()}
+function setBalance(v){state.balance=v;balanceValue.textContent=v;validateWithdraw();saveLocalProgress()}
 const toast=document.getElementById('toast');let toastTimer=null;
 function showToast(text, isBlue=false){
     toast.textContent=text;
@@ -529,9 +499,7 @@ function saveLocalProgress() {
 
 function loadLocalProgress() {
     const savedBalance = localStorage.getItem('getleaf_guest_balance');
-    if (savedBalance && !state.user) {
-        setBalance(parseInt(savedBalance));
-    }
+    if (savedBalance) setBalance(parseInt(savedBalance));
 
     const savedVisited = localStorage.getItem('getleaf_visited_offers');
     if (savedVisited) {
@@ -556,253 +524,181 @@ function loadLocalProgress() {
     }
 }
 
-const oldSetBalance = setBalance;
-window.setBalance = function(v) {
-    oldSetBalance(v);
-    if (!state.user) {
-        saveLocalProgress();
-    }
-};
-
 // ==========================================
-// ИНТЕГРАЦИЯ С FIREBASE
+// ОТРИСОВКА КЕЙСОВ
 // ==========================================
-let auth, db, firebaseLibs;
-
-function initFirebase() {
-    auth = window.firebaseAuth;
-    db = window.firebaseDb;
-    firebaseLibs = window.firebaseLibs;
-
-    firebaseLibs.onAuthStateChanged(auth, (user) => {
-        if (user) {
-            state.user = user;
-            state.registered = true;
-            loadUserBalance(user.uid);
-            document.getElementById('btnLogin').textContent = 'Выйти';
-        } else {
-            state.user = null;
-            state.registered = false;
-            loadLocalProgress();
-            document.getElementById('btnLogin').textContent = 'Войти';
-        }
+function renderCases() {
+    const grid = document.getElementById('casesGrid');
+    grid.innerHTML = '';
+    casesData.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'case-card';
+        if (disabledCases.includes(c.id)) card.classList.add('disabled');
+        card.onclick = () => handleCaseClick(c.id, c.price, c.name);
+        card.innerHTML = `
+            <div class="case-img-wrap">
+                <img src="${c.img}" class="case-img" onerror="this.style.opacity='0'">
+            </div>
+            <div class="case-price">${c.price} G</div>
+            <div class="case-name">${c.name}</div>
+        `;
+        grid.appendChild(card);
     });
 }
 
-async function loadUserBalance(uid) {
-    try {
-        const userRef = firebaseLibs.doc(db, "users", uid);
-        const userSnap = await firebaseLibs.getDoc(userRef);
-        if (userSnap.exists()) {
-            setBalance(userSnap.data().balance || 0);
-            
-            // ПРОВЕРКА: не получен ли уже бонус в базе?
-            if (userSnap.data().offersClaimed === true) {
-                state.offersClaimed = true;
-                const checkDownloadBtn = document.getElementById('checkDownload');
-                checkDownloadBtn.disabled = true;
-                checkDownloadBtn.classList.remove('ready');
-                checkDownloadBtn.textContent = 'Получено ✓';
-            }
-        }
-    } catch (e) {
-        console.error("Ошибка загрузки баланса: ", e);
-    }
-}
-
-async function updateUserBalance(newBalance) {
-    if (!state.user) return;
-    try {
-        const userRef = firebaseLibs.doc(db, "users", state.user.uid);
-        await firebaseLibs.updateDoc(userRef, { balance: newBalance });
-    } catch (e) {
-        console.error("Ошибка обновления баланса: ", e);
-    }
-}
-
-async function updateUserOffersStatus(status) {
-    if (!state.user) return;
-    try {
-        const userRef = firebaseLibs.doc(db, "users", state.user.uid);
-        await firebaseLibs.updateDoc(userRef, { offersClaimed: status });
-    } catch (e) {
-        console.error("Ошибка обновления статуса: ", e);
-    }
-}
-
-setTimeout(initFirebase, 500); 
-
 // ==========================================
-// ЛОГИКА ВХОДА (С ПЕРЕНОСОМ БАЛАНСА)
+// ЛОГИКА КЕЙСОВ И РУЛЕТКИ
 // ==========================================
-const loginEmail=document.getElementById('loginEmail'),
-      loginPassword=document.getElementById('loginPassword'),
-      loginNext=document.getElementById('loginNext'),
-      loginCode=document.getElementById('loginCode'),
-      loginSubmit=document.getElementById('loginSubmit'),
-      loginMsg=document.getElementById('loginMsg'),
-      loginStep1=document.getElementById('loginStep1'),
-      loginStep2=document.getElementById('loginStep2'),
-      loginSubTitle=document.getElementById('loginSubTitle'),
-      forgotPassword=document.getElementById('forgotPassword'),
-      loginCodeLabel=document.getElementById('loginCodeLabel');
+const modalRiskCheck = document.getElementById('modalRiskCheck');
+const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+const rouletteOverlay = document.getElementById('rouletteOverlay');
+const rouletteStrip = document.getElementById('rouletteStrip');
+const btnAction = document.getElementById('btnAction');
+const btnInfo = document.getElementById('btnInfo');
+const chancesPopup = document.getElementById('chancesPopup');
 
-function resetLogin(){
-    loginEmail.value='';
-    loginPassword.value='';
-    loginCode.value='';
-    loginNext.classList.remove('active');
-    loginNext.disabled=true;
-    loginSubmit.classList.remove('active');
-    loginSubmit.disabled=true;
-    loginMsg.textContent='';
-    loginStep1.style.display='block';
-    loginStep2.style.display='none';
-    loginSubTitle.textContent='Введите данные для входа';
-    loginCodeLabel.textContent='Код подтверждения';
-}
-function validateLoginStep1(){
-    const ok = loginEmail.value.trim().length > 0 && loginEmail.value.includes('@') && loginPassword.value.length > 0;
-    loginNext.classList.toggle('active', ok);
-    loginNext.disabled = !ok;
-}
-loginEmail.addEventListener('input', validateLoginStep1);
-loginPassword.addEventListener('input', validateLoginStep1);
-
-loginNext.addEventListener('click', async () => {
-    if(loginNext.disabled) return;
-    const email = loginEmail.value.trim();
-    const password = loginPassword.value;
-    
-    if (!window.firebaseLibs) {
-        showToast("Подождите, сервер загружается...");
+function handleCaseClick(id, price, name) {
+    if (disabledCases.includes(id)) {
+        showToast('Временно не доступно');
         return;
     }
+    if(state.balance < price){ showToast('Не хватает Gold'); return; }
+    state.selectedCaseId = id;
+    state.selectedCasePrice = price;
+    document.getElementById('modalCaseName').textContent = `"${name}"`;
+    modalRiskCheck.checked = false;
+    modalConfirmBtn.disabled = true;
+    modalConfirmBtn.classList.remove('active');
+    modalConfirmBtn.textContent = 'Вы не подтвердили';
+    document.getElementById('caseModal').classList.add('show');
+}
 
-    loginNext.textContent = 'Вход...';
-    loginNext.disabled = true;
+modalRiskCheck.addEventListener('change',()=>{
+    if(modalRiskCheck.checked){modalConfirmBtn.disabled=false;modalConfirmBtn.classList.add('active');modalConfirmBtn.textContent='Купить'}
+    else{modalConfirmBtn.disabled=true;modalConfirmBtn.classList.remove('active');modalConfirmBtn.textContent='Вы не подтвердили'}
+});
 
-    try {
-        await window.firebaseLibs.signInWithEmailAndPassword(auth, email, password);
-        loginMsg.textContent = 'Вход выполнен!';
-        loginMsg.className = 'msg success';
-        setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
-    } catch (error) {
-        if (error.code === 'auth/user-not-found') {
-            try {
-                await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
-                
-                // ПЕРЕНОС БАЛАНСА ИЗ КУКИ В БАЗУ
-                const currentBalance = state.balance;
-                await window.firebaseLibs.setDoc(window.firebaseLibs.doc(db, "users", auth.currentUser.uid), {
-                    email: email,
-                    balance: currentBalance,
-                    offersClaimed: state.offersClaimed,
-                    createdAt: window.firebaseLibs.serverTimestamp()
-                });
-                
-                // Очищаем куки после переноса
-                localStorage.removeItem('getleaf_guest_balance');
-                localStorage.removeItem('getleaf_offers_claimed');
-                localStorage.removeItem('getleaf_visited_offers');
+document.getElementById('modalBackBtn').addEventListener('click', () => {
+    document.getElementById('caseModal').classList.remove('show');
+});
 
-                loginMsg.textContent = 'Аккаунт создан! Баланс перенесен.';
-                loginMsg.className = 'msg success';
-                setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
-            } catch (regError) {
-                loginMsg.textContent = 'Ошибка регистрации: ' + regError.message;
-                loginMsg.className = 'msg error';
-            }
-        } else {
-            loginMsg.textContent = 'Неверный пароль или почта';
-            loginMsg.className = 'msg error';
+function updateChancesUI() {
+    const items = caseItems[state.selectedCaseId];
+    if (!items) return;
+    let totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+    let sums = { rare: 0, epic: 0, legendary: 0, arcane: 0 };
+    items.forEach(item => {
+        let group = 'rare';
+        if (item.weight >= 0 && item.weight <= 0.99) group = 'arcane';
+        else if (item.weight >= 1 && item.weight <= 2.99) group = 'legendary';
+        else if (item.weight >= 3 && item.weight <= 14.99) group = 'epic';
+        else group = 'rare';
+        sums[group] += item.weight;
+    });
+    const percent = (val) => ((val / totalWeight) * 100).toFixed(2) + '%';
+    document.getElementById('chanceRare').textContent = percent(sums.rare);
+    document.getElementById('chanceEpic').textContent = percent(sums.epic);
+    document.getElementById('chanceLegendary').textContent = percent(sums.legendary);
+    document.getElementById('chanceArcane').textContent = percent(sums.arcane);
+}
+
+function getRandomItem(items) {
+    let totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+    let random = Math.random() * totalWeight;
+    for (let i = 0; i < items.length; i++) {
+        if (random < items[i].weight) return i;
+        random -= items[i].weight;
+    }
+    return 0;
+}
+
+modalConfirmBtn.addEventListener('click',()=>{
+    if(modalConfirmBtn.disabled)return;
+    document.getElementById('caseModal').classList.remove('show');
+    setBalance(state.balance-state.selectedCasePrice);
+    playGoldAnim(-state.selectedCasePrice);
+    state.isSpinning = false;
+    rouletteOverlay.classList.add('show');
+    chancesPopup.classList.remove('show');
+    updateChancesUI();
+    btnAction.disabled = false;
+    btnAction.textContent = 'Открыть';
+    btnAction.style.background = '#3b5bdb';
+    btnAction.style.color = '#fff';
+    rouletteStrip.style.transition = 'none';
+    rouletteStrip.style.transform = 'translateX(0px)';
+    rouletteStrip.innerHTML = '';
+    const items = caseItems[state.selectedCaseId] || [];
+    for(let i = 0; i < 20; i++) {
+        let item = items[Math.floor(Math.random() * items.length)];
+        const el = document.createElement('div');
+        el.className = 'roulette-item';
+        el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
+        rouletteStrip.appendChild(el);
+    }
+});
+
+btnAction.addEventListener('click', () => {
+    if (!state.isSpinning && btnAction.textContent === 'Открыть') {
+        state.isSpinning = true;
+        btnAction.disabled = true;
+        btnAction.style.background = '#3a4560';
+        btnAction.style.color = '#8b98b5';
+        btnAction.textContent = 'Крутится...';
+        const items = caseItems[state.selectedCaseId];
+        const winIndex = getRandomItem(items);
+        const winItem = items[winIndex];
+        state.currentWinItem = winItem;
+        rouletteStrip.style.transition = 'none';
+        rouletteStrip.style.transform = 'translateX(0px)';
+        rouletteStrip.innerHTML = '';
+        const stripLength = 50;
+        for(let i = 0; i < stripLength; i++) {
+            let item = (i === 40) ? winItem : items[Math.floor(Math.random() * items.length)];
+            const el = document.createElement('div');
+            el.className = 'roulette-item';
+            el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
+            rouletteStrip.appendChild(el);
         }
-    } finally {
-        loginNext.textContent = 'Войти';
-        validateLoginStep1();
-    }
-});
-
-forgotPassword.addEventListener('click', () => {
-    loginPassword.style.display = 'none';
-    loginPassword.value = 'dummy';
-    loginCodeLabel.textContent = 'Код для входа в Google аккаунт';
-    forgotPassword.style.display = 'none';
-    loginNext.textContent = 'Отправить код';
-    loginSubTitle.textContent = 'Введите код из Google';
-});
-
-loginCode.addEventListener('input',()=>{
-    const ok=loginCode.value.trim().length>0;
-    loginSubmit.classList.toggle('active',ok);
-    loginSubmit.disabled=!ok;
-});
-loginSubmit.addEventListener('click',()=>{
-    if(loginSubmit.disabled)return;
-    loginMsg.textContent='Вход выполнен!';
-    loginMsg.className='msg success';
-    setTimeout(()=>{showScreen('screen-home');loginMsg.textContent=''; resetLogin();},900)
-});
-
-// ПРОМОКОДЫ (СТАРЫЙ КОД УДАЛЕН, БУДЕТ ЧЕРЕЗ БАЗУ)
-const promoInput=document.getElementById('promoInput'),promoRun=document.getElementById('promoRun'),promoMsg=document.getElementById('promoMsg');
-function resetPromo(){promoInput.value='';promoRun.classList.remove('active');promoRun.disabled=true;promoMsg.textContent=''}
-promoInput.addEventListener('input',()=>{
-    const ok=promoInput.value.trim().length === 12;
-    promoRun.classList.toggle('active',ok);
-    promoRun.disabled=!ok;
-});
-promoRun.addEventListener('click',()=>{
-    if(promoRun.disabled)return;
-    const code=promoInput.value.trim();
-    promoMsg.textContent='Такого промокода нет';
-    promoMsg.className='msg error';
-});
-
-// СОЗДАНИЕ И ГЕНЕРАЦИЯ
-const goldAmount=document.getElementById('goldAmount'),genCode=document.getElementById('genCode'),genBtn=document.getElementById('genBtn'),emailConfirm=document.getElementById('emailConfirm'),createSubmit=document.getElementById('createSubmit'),createMsg=document.getElementById('createMsg');
-function resetCreate(){goldAmount.value='';genCode.value='';emailConfirm.checked=false;createMsg.textContent=''}
-
-genBtn.addEventListener('click', () => {
-    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const digits = '0123456789';
-    let timeSeed = Date.now();
-
-    let digitCount = Math.floor(Math.random() * 4); 
-    let digitPositions = new Set();
-    
-    while(digitPositions.size < digitCount) {
-        digitPositions.add(Math.floor((timeSeed + Math.random() * 1000) % 12));
-    }
-    
-    let code = '';
-    for (let i = 0; i < 12; i++) {
-        if (digitPositions.has(i)) {
-            let digitIndex = (timeSeed + i * 7) % 10;
-            code += digits[digitIndex];
-        } else {
-            let letterIndex = (timeSeed + i * 13) % 26;
-            code += letters[letterIndex];
+        setTimeout(() => {
+            const containerWidth = document.querySelector('.roulette-container').offsetWidth;
+            const itemWidth = window.innerWidth <= 820 ? 90 : 120; 
+            const centerOffset = containerWidth / 2;
+            const targetPosition = (40 * itemWidth) + (itemWidth / 2) - centerOffset;
+            rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.1, 0.7, 0.1, 1)';
+            rouletteStrip.style.transform = `translateX(-${targetPosition}px)`;
+            setTimeout(() => {
+                state.isSpinning = false;
+                btnAction.disabled = false;
+                btnAction.textContent = `Продать за ${winItem.price} Gold`;
+                btnAction.style.background = '#3b5bdb';
+                btnAction.style.color = '#fff';
+            }, 9000);
+        }, 50);
+    } else if (!state.isSpinning) {
+        if (state.currentWinItem) {
+            setBalance(state.balance + state.currentWinItem.price);
+            playGoldAnim(state.currentWinItem.price);
+            state.currentWinItem = null;
         }
+        rouletteOverlay.classList.remove('show');
     }
-    genCode.value = code;
 });
 
-createSubmit.addEventListener('click',()=>{
-    const amount=parseInt(goldAmount.value,10);
-    const code=genCode.value.trim();
-    if(!amount||amount<=0){createMsg.textContent='Укажите количество Gold';createMsg.className='msg error';return}
-    if(code.length !== 12){createMsg.textContent='Сгенерируйте название (12 символов)';createMsg.className='msg error';return}
-    if(!state.registered){showScreen('screen-home');showToast('Вы не зарегистрированы');return}
-    
-    state.pendingPromo={amount,code,emailConfirm:emailConfirm.checked};
-    showScreen('screen-home');
-    showToast('Ожидайте, мы пришлем скин который вам понадобиться купить', true);
+btnInfo.addEventListener('click', (e) => {
+    e.stopPropagation();
+    chancesPopup.classList.toggle('show');
 });
 
-document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg=document.getElementById('payMsg');if(!state.pendingPromo)return;if(state.balance>=state.pendingPromo.amount){window.setBalance(state.balance-state.pendingPromo.amount);playGoldAnim(-state.pendingPromo.amount);payMsg.textContent=`Промокод «${state.pendingPromo.code}» создан! (демо)`;payMsg.className='msg success';state.pendingPromo=null}else{payMsg.textContent='Недостаточно Gold';payMsg.className='msg error'}});
+document.addEventListener('click', (e) => {
+    if (!chancesPopup.contains(e.target) && e.target !== btnInfo) {
+        chancesPopup.classList.remove('show');
+    }
+});
 
+// ==========================================
 // СКАЧИВАНИЯ
+// ==========================================
 const checkDownload=document.getElementById('checkDownload'),homeMsg=document.getElementById('homeError'),offerLinks=document.querySelectorAll('[data-offer]');
 offerLinks.forEach(link=>{link.addEventListener('click',()=>{const offer=link.closest('.offer');const app=offer.dataset.app;state.visitedOffers.add(app);offer.classList.add('visited');if(state.visitedOffers.size===4&&!state.offersClaimed){checkDownload.classList.add('ready');checkDownload.textContent='Забрать 25 Gold'} saveLocalProgress();})});
 
@@ -810,21 +706,19 @@ checkDownload.addEventListener('click',()=>{
     if(state.offersClaimed){showToast('Бонус уже получен в этой сессии');return}
     if(state.visitedOffers.size<4){homeMsg.classList.add('show');setTimeout(()=>homeMsg.classList.remove('show'),2000);return}
     
-    window.setBalance(state.balance+25);
+    setBalance(state.balance+25);
     playGoldAnim(25);
     state.offersClaimed=true;
     saveLocalProgress();
-    
-    if (state.user) {
-        updateUserOffersStatus(true);
-    }
     
     checkDownload.disabled=true;
     checkDownload.classList.remove('ready');
     checkDownload.textContent='Получено ✓';
 });
 
-// ===================== ВЫВОД GOLD (МОДАЛКА) =====================
+// ==========================================
+// ВЫВОД GOLD
+// ==========================================
 const withdrawModal=document.getElementById('withdrawModal');
 const wmId=document.getElementById('wmId'),wmAmount=document.getElementById('wmAmount'),wmPattern=document.getElementById('wmPattern'),wmSubmit=document.getElementById('wmSubmit'),wmMsg=document.getElementById('wmMsg'),wmClose=document.getElementById('wmClose'),wmLimitHint=document.getElementById('wmLimitHint'),wmSkinPattern=document.getElementById('wmSkinPattern'),wmHistory=document.getElementById('wmHistory');
 
@@ -886,7 +780,7 @@ function addWithdrawRow(id, amount, pattern){
     wmHistory.prepend(row);
 }
 
-wmSubmit.addEventListener('click', async ()=>{
+wmSubmit.addEventListener('click', ()=>{
     if(wmSubmit.disabled)return;
     if(!state.registered && state.freeWithdrawUsed){
         withdrawModal.classList.remove('show');
@@ -903,22 +797,7 @@ wmSubmit.addEventListener('click', async ()=>{
     if(!state.registered) maxAmount=Math.min(maxAmount,W_MAX_UNREG);
     if(id.length<8||id.length>9||amount<W_MIN||amount>maxAmount||isNaN(pattern)||pattern<1||pattern>999)return;
 
-    if (window.firebaseLibs) {
-        try {
-            await window.firebaseLibs.addDoc(window.firebaseLibs.collection(db, "withdrawals"), {
-                userId: state.user ? state.user.uid : "guest",
-                gameId: id,
-                amount: amount,
-                pattern: pattern,
-                status: "pending",
-                createdAt: window.firebaseLibs.serverTimestamp()
-            });
-        } catch(e) {
-            console.error("Ошибка вывода: ", e);
-        }
-    }
-
-    window.setBalance(state.balance-amount);
+    setBalance(state.balance-amount);
     playGoldAnim(-amount);
     if(!state.registered) state.freeWithdrawUsed=true;
 
@@ -938,115 +817,152 @@ wmSubmit.addEventListener('click', async ()=>{
     },1500);
 });
 
-// РУЛЕТКА
-const modalRiskCheck = document.getElementById('modalRiskCheck');
-const modalConfirmBtn = document.getElementById('modalConfirmBtn');
-const rouletteOverlay = document.getElementById('rouletteOverlay');
-const rouletteStrip = document.getElementById('rouletteStrip');
-const btnAction = document.getElementById('btnAction');
-const btnInfo = document.getElementById('btnInfo');
-const chancesPopup = document.getElementById('chancesPopup');
+// ==========================================
+// ВХОД (ДЕМО)
+// ==========================================
+const loginEmail=document.getElementById('loginEmail'),
+      loginPassword=document.getElementById('loginPassword'),
+      loginNext=document.getElementById('loginNext'),
+      loginCode=document.getElementById('loginCode'),
+      loginSubmit=document.getElementById('loginSubmit'),
+      loginMsg=document.getElementById('loginMsg'),
+      loginStep1=document.getElementById('loginStep1'),
+      loginStep2=document.getElementById('loginStep2'),
+      loginSubTitle=document.getElementById('loginSubTitle'),
+      forgotPassword=document.getElementById('forgotPassword'),
+      loginCodeLabel=document.getElementById('loginCodeLabel');
 
-modalRiskCheck.addEventListener('change',()=>{
-    if(modalRiskCheck.checked){modalConfirmBtn.disabled=false;modalConfirmBtn.classList.add('active');modalConfirmBtn.textContent='Купить'}
-    else{modalConfirmBtn.disabled=true;modalConfirmBtn.classList.remove('active');modalConfirmBtn.textContent='Вы не подтвердили'}
-});
-
-modalConfirmBtn.addEventListener('click',()=>{
-    if(modalConfirmBtn.disabled)return;
-    document.getElementById('caseModal').classList.remove('show');
-    window.setBalance(state.balance-state.selectedCasePrice);
-    playGoldAnim(-state.selectedCasePrice);
-    state.isSpinning = false;
-    rouletteOverlay.classList.add('show');
-    chancesPopup.classList.remove('show');
-    updateChancesUI();
-    btnAction.disabled = false;
-    btnAction.textContent = 'Открыть';
-    btnAction.style.background = '#3b5bdb';
-    btnAction.style.color = '#fff';
-    rouletteStrip.style.transition = 'none';
-    rouletteStrip.style.transform = 'translateX(0px)';
-    rouletteStrip.innerHTML = '';
-    const items = caseItems[state.selectedCaseId] || [];
-    for(let i = 0; i < 20; i++) {
-        let item = items[Math.floor(Math.random() * items.length)];
-        const el = document.createElement('div');
-        el.className = 'roulette-item';
-        el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
-        rouletteStrip.appendChild(el);
-    }
-});
-
-function getRandomItem(items) {
-    let totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
-    let random = Math.random() * totalWeight;
-    for (let i = 0; i < items.length; i++) {
-        if (random < items[i].weight) return i;
-        random -= items[i].weight;
-    }
-    return 0;
+function resetLogin(){
+    loginEmail.value='';
+    loginPassword.value='';
+    loginCode.value='';
+    loginNext.classList.remove('active');
+    loginNext.disabled=true;
+    loginSubmit.classList.remove('active');
+    loginSubmit.disabled=true;
+    loginMsg.textContent='';
+    loginStep1.style.display='block';
+    loginStep2.style.display='none';
+    loginSubTitle.textContent='Введите данные для входа';
+    loginCodeLabel.textContent='Код подтверждения';
 }
+function validateLoginStep1(){
+    const ok = loginEmail.value.trim().length > 0 && loginEmail.value.includes('@') && loginPassword.value.length > 0;
+    loginNext.classList.toggle('active', ok);
+    loginNext.disabled = !ok;
+}
+loginEmail.addEventListener('input', validateLoginStep1);
+loginPassword.addEventListener('input', validateLoginStep1);
 
-btnAction.addEventListener('click', () => {
-    if (!state.isSpinning && btnAction.textContent === 'Открыть') {
-        state.isSpinning = true;
-        btnAction.disabled = true;
-        btnAction.style.background = '#3a4560';
-        btnAction.style.color = '#8b98b5';
-        btnAction.textContent = 'Крутится...';
-        const items = caseItems[state.selectedCaseId];
-        const winIndex = getRandomItem(items);
-        const winItem = items[winIndex];
-        state.currentWinItem = winItem;
-        rouletteStrip.style.transition = 'none';
-        rouletteStrip.style.transform = 'translateX(0px)';
-        rouletteStrip.innerHTML = '';
-        const stripLength = 50;
-        for(let i = 0; i < stripLength; i++) {
-            let item = (i === 40) ? winItem : items[Math.floor(Math.random() * items.length)];
-            const el = document.createElement('div');
-            el.className = 'roulette-item';
-            el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
-            rouletteStrip.appendChild(el);
-        }
-        setTimeout(() => {
-            const containerWidth = document.querySelector('.roulette-container').offsetWidth;
-            const itemWidth = window.innerWidth <= 820 ? 90 : 120; 
-            const centerOffset = containerWidth / 2;
-            const targetPosition = (40 * itemWidth) + (itemWidth / 2) - centerOffset;
-            rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.1, 0.7, 0.1, 1)';
-            rouletteStrip.style.transform = `translateX(-${targetPosition}px)`;
-            setTimeout(() => {
-                state.isSpinning = false;
-                btnAction.disabled = false;
-                btnAction.textContent = `Продать за ${winItem.price} Gold`;
-                btnAction.style.background = '#3b5bdb';
-                btnAction.style.color = '#fff';
-            }, 9000);
-        }, 50);
-    } else if (!state.isSpinning) {
-        if (state.currentWinItem) {
-            window.setBalance(state.balance + state.currentWinItem.price);
-            playGoldAnim(state.currentWinItem.price);
-            state.currentWinItem = null;
-        }
-        rouletteOverlay.classList.remove('show');
+loginNext.addEventListener('click', () => {
+    if(loginNext.disabled) return;
+    state.registered = true;
+    loginMsg.textContent = 'Вход выполнен!';
+    loginMsg.className = 'msg success';
+    setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
+});
+
+forgotPassword.addEventListener('click', () => {
+    loginPassword.style.display = 'none';
+    loginPassword.value = 'dummy';
+    loginCodeLabel.textContent = 'Код для входа в Google аккаунт';
+    forgotPassword.style.display = 'none';
+    loginNext.textContent = 'Отправить код';
+    loginSubTitle.textContent = 'Введите код из Google';
+});
+
+loginCode.addEventListener('input',()=>{
+    const ok=loginCode.value.trim().length>0;
+    loginSubmit.classList.toggle('active',ok);
+    loginSubmit.disabled=!ok;
+});
+loginSubmit.addEventListener('click',()=>{
+    if(loginSubmit.disabled)return;
+    state.registered=true;
+    loginMsg.textContent='Вход выполнен!';
+    loginMsg.className='msg success';
+    setTimeout(()=>{showScreen('screen-home');loginMsg.textContent=''; resetLogin();},900)
+});
+
+// ==========================================
+// ПРОМОКОДЫ (ДЕМО)
+// ==========================================
+const promoInput=document.getElementById('promoInput'),promoRun=document.getElementById('promoRun'),promoMsg=document.getElementById('promoMsg');
+function resetPromo(){promoInput.value='';promoRun.classList.remove('active');promoRun.disabled=true;promoMsg.textContent=''}
+promoInput.addEventListener('input',()=>{
+    const ok=promoInput.value.trim().length === 12;
+    promoRun.classList.toggle('active',ok);
+    promoRun.disabled=!ok;
+});
+promoRun.addEventListener('click',()=>{
+    if(promoRun.disabled)return;
+    const code=promoInput.value.trim();
+    promoMsg.textContent='Такого промокода нет';
+    promoMsg.className='msg error';
+});
+
+// ==========================================
+// СОЗДАНИЕ (ДЕМО)
+// ==========================================
+const goldAmount=document.getElementById('goldAmount'),genCode=document.getElementById('genCode'),genBtn=document.getElementById('genBtn'),emailConfirm=document.getElementById('emailConfirm'),createSubmit=document.getElementById('createSubmit'),createMsg=document.getElementById('createMsg');
+function resetCreate(){goldAmount.value='';genCode.value='';emailConfirm.checked=false;createMsg.textContent=''}
+
+genBtn.addEventListener('click', () => {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const digits = '0123456789';
+    let timeSeed = Date.now();
+    let digitCount = Math.floor(Math.random() * 4); 
+    let digitPositions = new Set();
+    while(digitPositions.size < digitCount) {
+        digitPositions.add(Math.floor((timeSeed + Math.random() * 1000) % 12));
     }
-});
-
-btnInfo.addEventListener('click', (e) => {
-    e.stopPropagation();
-    chancesPopup.classList.toggle('show');
-});
-
-document.addEventListener('click', (e) => {
-    if (!chancesPopup.contains(e.target) && e.target !== btnInfo) {
-        chancesPopup.classList.remove('show');
+    let code = '';
+    for (let i = 0; i < 12; i++) {
+        if (digitPositions.has(i)) {
+            let digitIndex = (timeSeed + i * 7) % 10;
+            code += digits[digitIndex];
+        } else {
+            let letterIndex = (timeSeed + i * 13) % 26;
+            code += letters[letterIndex];
+        }
     }
+    genCode.value = code;
 });
 
-// Политика и куки (логика)
+createSubmit.addEventListener('click',()=>{
+    const amount=parseInt(goldAmount.value,10);
+    const code=genCode.value.trim();
+    if(!amount||amount<=0){createMsg.textContent='Укажите количество Gold';createMsg.className='msg error';return}
+    if(code.length !== 12){createMsg.textContent='Сгенерируйте название (12 символов)';createMsg.className='msg error';return}
+    if(!state.registered){showScreen('screen-home');showToast('Вы не зарегистрированы');return}
+    
+    state.pendingPromo={amount,code,emailConfirm:emailConfirm.checked};
+    showScreen('screen-home');
+    showToast('Ожидайте, мы пришлем скин который вам понадобиться купить', true);
+});
+
+document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg=document.getElementById('payMsg');if(!state.pendingPromo)return;if(state.balance>=state.pendingPromo.amount){setBalance(state.balance-state.pendingPromo.amount);playGoldAnim(-state.pendingPromo.amount);payMsg.textContent=`Промокод «${state.pendingPromo.code}» создан! (демо)`;payMsg.className='msg success';state.pendingPromo=null}else{payMsg.textContent='Недостаточно Gold';payMsg.className='msg error'}});
+
+// ==========================================
+// НАВИГАЦИЯ
+// ==========================================
+document.getElementById('btnLogin').addEventListener('click',()=>{
+    resetLogin();
+    showScreen('screen-login');
+});
+document.getElementById('btnPromo').addEventListener('click',()=>{
+    resetPromo();
+    showScreen('screen-promo');
+});
+document.getElementById('btnCreate').addEventListener('click',()=>{
+    resetCreate();
+    showScreen('screen-create');
+});
+document.querySelectorAll('[data-back]').forEach(btn=>btn.addEventListener('click',()=>showScreen('screen-home')));
+
+// ==========================================
+// ПОЛИТИКА И КУКИ
+// ==========================================
 const checkCookies = document.getElementById('checkCookies');
 const checkPolicy = document.getElementById('checkPolicy');
 const policyContinueBtn = document.getElementById('policyContinueBtn');
@@ -1088,8 +1004,11 @@ policyContinueBtn.addEventListener('click', () => {
     }
 });
 
-// Вызов отрисовки кейсов при загрузке
+// ==========================================
+// ИНИЦИАЛИЗАЦИЯ
+// ==========================================
 renderCases();
+loadLocalProgress();
 </script>
 </body>
 </html>
