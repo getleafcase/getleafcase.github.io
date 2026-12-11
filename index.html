@@ -533,7 +533,6 @@ function loadLocalProgress() {
         setBalance(parseInt(savedBalance));
     }
 
-    // Восстанавливаем посещенные ссылки
     const savedVisited = localStorage.getItem('getleaf_visited_offers');
     if (savedVisited) {
         JSON.parse(savedVisited).forEach(app => {
@@ -543,7 +542,6 @@ function loadLocalProgress() {
         });
     }
 
-    // Восстанавливаем статус "Бонус получен" и блокируем кнопку
     const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
     if (savedClaimed === 'true') {
         state.offersClaimed = true;
@@ -551,9 +549,7 @@ function loadLocalProgress() {
         checkDownloadBtn.disabled = true;
         checkDownloadBtn.classList.remove('ready');
         checkDownloadBtn.textContent = 'Получено ✓';
-    } 
-    // Если бонус еще не получен, но все 4 ссылки уже посещены (например, перезашли до получения)
-    else if (state.visitedOffers.size === 4) {
+    } else if (state.visitedOffers.size === 4) {
         const checkDownloadBtn = document.getElementById('checkDownload');
         checkDownloadBtn.classList.add('ready');
         checkDownloadBtn.textContent = 'Забрать 25 Gold';
@@ -599,6 +595,15 @@ async function loadUserBalance(uid) {
         const userSnap = await firebaseLibs.getDoc(userRef);
         if (userSnap.exists()) {
             setBalance(userSnap.data().balance || 0);
+            
+            // ПРОВЕРКА: не получен ли уже бонус в базе?
+            if (userSnap.data().offersClaimed === true) {
+                state.offersClaimed = true;
+                const checkDownloadBtn = document.getElementById('checkDownload');
+                checkDownloadBtn.disabled = true;
+                checkDownloadBtn.classList.remove('ready');
+                checkDownloadBtn.textContent = 'Получено ✓';
+            }
         }
     } catch (e) {
         console.error("Ошибка загрузки баланса: ", e);
@@ -612,6 +617,16 @@ async function updateUserBalance(newBalance) {
         await firebaseLibs.updateDoc(userRef, { balance: newBalance });
     } catch (e) {
         console.error("Ошибка обновления баланса: ", e);
+    }
+}
+
+async function updateUserOffersStatus(status) {
+    if (!state.user) return;
+    try {
+        const userRef = firebaseLibs.doc(db, "users", state.user.uid);
+        await firebaseLibs.updateDoc(userRef, { offersClaimed: status });
+    } catch (e) {
+        console.error("Ошибка обновления статуса: ", e);
     }
 }
 
@@ -682,6 +697,7 @@ loginNext.addEventListener('click', async () => {
                 await window.firebaseLibs.setDoc(window.firebaseLibs.doc(db, "users", auth.currentUser.uid), {
                     email: email,
                     balance: currentBalance,
+                    offersClaimed: state.offersClaimed, // ПЕРЕНОСИМ СТАТУС БОНУСА
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
                 
@@ -794,10 +810,18 @@ checkDownload.addEventListener('click',()=>{
     if(state.offersClaimed){showToast('Бонус уже получен в этой сессии');return}
     if(state.visitedOffers.size<4){homeMsg.classList.add('show');setTimeout(()=>homeMsg.classList.remove('show'),2000);return}
     
+    // Начисляем баланс
     window.setBalance(state.balance+25);
     playGoldAnim(25);
     state.offersClaimed=true;
+    
+    // Сохраняем в куки (для гостя)
     saveLocalProgress();
+    
+    // Если авторизован, сохраняем в базу Firebase
+    if (state.user) {
+        updateUserOffersStatus(true);
+    }
     
     checkDownload.disabled=true;
     checkDownload.classList.remove('ready');
