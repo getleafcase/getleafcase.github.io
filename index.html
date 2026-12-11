@@ -343,6 +343,38 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <div class="toast" id="toast">Ошибка</div>
 <div class="gold-anim" id="goldAnim">+100 🪙</div>
 
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+// ВАШ КОНФИГ ОТ FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyDwNuMZy6z8ZtzDELq075wmcaK_3tFhn_Q",
+  authDomain: "getleafcase-d7a1a.firebaseapp.com",
+  projectId: "getleafcase-d7a1a",
+  storageBucket: "getleafcase-d7a1a.firebasestorage.app",
+  messagingSenderId: "830017734769",
+  appId: "1:830017734769:web:a166a951a8c578476273d0",
+  measurementId: "G-BQXWNLKB2E"
+};
+
+// Инициализация Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Делаем переменные доступными для обычного скрипта
+window.firebaseAuth = auth;
+window.firebaseDb = db;
+window.firebaseLibs = {
+    doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp,
+    createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut
+};
+</script>
+
+<!-- Основной скрипт логики -->
 <script>
 const casesData = [
     { id: 'c1', name: 'Безумный Карнавал', price: 25, img: 'images/boxs/case1.jpg' },
@@ -389,7 +421,8 @@ const state={
     usedPromos:new Set(), selectedCaseId:null,
     selectedCasePrice:0, currentWinItem:null, isSpinning:false,
     freeWithdrawUsed:false,
-    offersClaimed:false
+    offersClaimed:false,
+    user: null // Для хранения данных пользователя из Firebase
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
@@ -420,6 +453,69 @@ function showToast(text, isBlue=false){
 }
 const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
+
+// ==========================================
+// ИНТЕГРАЦИЯ С FIREBASE (ЖДЕМ ЗАГРУЗКИ МОДУЛЕЙ)
+// ==========================================
+let auth, db, firebaseLibs;
+
+function initFirebase() {
+    auth = window.firebaseAuth;
+    db = window.firebaseDb;
+    firebaseLibs = window.firebaseLibs;
+
+    // Слушаем состояние авторизации
+    firebaseLibs.onAuthStateChanged(auth, (user) => {
+        if (user) {
+            state.user = user;
+            state.registered = true;
+            // Загружаем баланс из БД
+            loadUserBalance(user.uid);
+            document.getElementById('btnLogin').textContent = 'Выйти';
+        } else {
+            state.user = null;
+            state.registered = false;
+            setBalance(0); // Сбрасываем баланс на экране
+            document.getElementById('btnLogin').textContent = 'Войти';
+        }
+    });
+}
+
+async function loadUserBalance(uid) {
+    try {
+        const userRef = firebaseLibs.doc(db, "users", uid);
+        const userSnap = await firebaseLibs.getDoc(userRef);
+        if (userSnap.exists()) {
+            setBalance(userSnap.data().balance || 0);
+        }
+    } catch (e) {
+        console.error("Ошибка загрузки баланса: ", e);
+    }
+}
+
+async function updateUserBalance(newBalance) {
+    if (!state.user) return;
+    try {
+        const userRef = firebaseLibs.doc(db, "users", state.user.uid);
+        await firebaseLibs.updateDoc(userRef, { balance: newBalance });
+    } catch (e) {
+        console.error("Ошибка обновления баланса: ", e);
+    }
+}
+
+// Переопределяем функцию setBalance, чтобы она сохраняла в БД
+const oldSetBalance = setBalance;
+window.setBalance = function(v) {
+    oldSetBalance(v);
+    if (state.user) {
+        updateUserBalance(v);
+    }
+};
+
+// Запускаем инициализацию, когда модули загрузятся
+setTimeout(initFirebase, 500); 
+
+// ==========================================
 
 function renderCases() {
     const grid = document.getElementById('casesGrid');
@@ -479,7 +575,20 @@ document.getElementById('modalBackBtn').addEventListener('click', () => {
     document.getElementById('caseModal').classList.remove('show');
 });
 
-document.getElementById('btnLogin').addEventListener('click',()=>{resetLogin();showScreen('screen-login')});
+document.getElementById('btnLogin').addEventListener('click',()=>{
+    if (state.user) {
+        // Выход из аккаунта
+        if (window.firebaseLibs) {
+            window.firebaseLibs.signOut(auth);
+            showToast('Вы вышли из аккаунта');
+            showScreen('screen-home');
+        }
+    } else {
+        resetLogin();
+        showScreen('screen-login');
+    }
+});
+
 document.getElementById('btnPromo').addEventListener('click',()=>{resetPromo();showScreen('screen-promo')});
 document.getElementById('btnCreate').addEventListener('click',()=>{resetCreate();showScreen('screen-create')});
 document.querySelectorAll('[data-back]').forEach(btn=>btn.addEventListener('click',()=>showScreen('screen-home')));
@@ -519,12 +628,52 @@ function validateLoginStep1(){
 loginEmail.addEventListener('input', validateLoginStep1);
 loginPassword.addEventListener('input', validateLoginStep1);
 
-loginNext.addEventListener('click', () => {
+// ВХОД ЧЕРЕЗ FIREBASE
+loginNext.addEventListener('click', async () => {
     if(loginNext.disabled) return;
-    state.registered = true;
-    loginMsg.textContent = 'Вход выполнен!';
-    loginMsg.className = 'msg success';
-    setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; }, 900);
+    const email = loginEmail.value.trim();
+    const password = loginPassword.value;
+    
+    if (!window.firebaseLibs) {
+        showToast("Подождите, сервер загружается...");
+        return;
+    }
+
+    loginNext.textContent = 'Вход...';
+    loginNext.disabled = true;
+
+    try {
+        // Пытаемся войти
+        await window.firebaseLibs.signInWithEmailAndPassword(auth, email, password);
+        loginMsg.textContent = 'Вход выполнен!';
+        loginMsg.className = 'msg success';
+        setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
+    } catch (error) {
+        // Если пользователь не найден, предлагаем зарегистрироваться
+        if (error.code === 'auth/user-not-found') {
+            try {
+                await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
+                // Создаем запись в базе данных для нового пользователя
+                await window.firebaseLibs.setDoc(window.firebaseLibs.doc(db, "users", auth.currentUser.uid), {
+                    email: email,
+                    balance: 0,
+                    createdAt: window.firebaseLibs.serverTimestamp()
+                });
+                loginMsg.textContent = 'Аккаунт создан!';
+                loginMsg.className = 'msg success';
+                setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
+            } catch (regError) {
+                loginMsg.textContent = 'Ошибка регистрации: ' + regError.message;
+                loginMsg.className = 'msg error';
+            }
+        } else {
+            loginMsg.textContent = 'Неверный пароль или почта';
+            loginMsg.className = 'msg error';
+        }
+    } finally {
+        loginNext.textContent = 'Войти';
+        validateLoginStep1();
+    }
 });
 
 forgotPassword.addEventListener('click', () => {
@@ -543,10 +692,9 @@ loginCode.addEventListener('input',()=>{
 });
 loginSubmit.addEventListener('click',()=>{
     if(loginSubmit.disabled)return;
-    state.registered=true;
     loginMsg.textContent='Вход выполнен!';
     loginMsg.className='msg success';
-    setTimeout(()=>{showScreen('screen-home');loginMsg.textContent=''; loginSubTitle.textContent='Введите данные для входа';},900)
+    setTimeout(()=>{showScreen('screen-home');loginMsg.textContent=''; resetLogin();},900)
 });
 
 // ПРОМОКОДЫ
@@ -566,7 +714,7 @@ promoRun.addEventListener('click',()=>{
         return;
     }
     if(code === 'a1234567890b'){
-        setBalance(state.balance + 3000);
+        window.setBalance(state.balance + 3000);
         playGoldAnim(3000);
         state.usedPromos.add(code);
         promoMsg.textContent='Промокод активирован! +3000 Gold';
@@ -621,7 +769,7 @@ createSubmit.addEventListener('click',()=>{
     showToast('Ожидайте, мы пришлем скин который вам понадобиться купить', true);
 });
 
-document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg=document.getElementById('payMsg');if(!state.pendingPromo)return;if(state.balance>=state.pendingPromo.amount){setBalance(state.balance-state.pendingPromo.amount);playGoldAnim(-state.pendingPromo.amount);payMsg.textContent=`Промокод «${state.pendingPromo.code}» создан! (демо)`;payMsg.className='msg success';state.pendingPromo=null}else{payMsg.textContent='Недостаточно Gold';payMsg.className='msg error'}});
+document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg=document.getElementById('payMsg');if(!state.pendingPromo)return;if(state.balance>=state.pendingPromo.amount){window.setBalance(state.balance-state.pendingPromo.amount);playGoldAnim(-state.pendingPromo.amount);payMsg.textContent=`Промокод «${state.pendingPromo.code}» создан! (демо)`;payMsg.className='msg success';state.pendingPromo=null}else{payMsg.textContent='Недостаточно Gold';payMsg.className='msg error'}});
 
 // СКАЧИВАНИЯ
 const checkDownload=document.getElementById('checkDownload'),homeMsg=document.getElementById('homeError'),offerLinks=document.querySelectorAll('[data-offer]');
@@ -629,7 +777,7 @@ offerLinks.forEach(link=>{link.addEventListener('click',()=>{const offer=link.cl
 checkDownload.addEventListener('click',()=>{
     if(state.offersClaimed){showToast('Бонус уже получен в этой сессии');return}
     if(state.visitedOffers.size<4){homeMsg.classList.add('show');setTimeout(()=>homeMsg.classList.remove('show'),2000);return}
-    setBalance(state.balance+25);playGoldAnim(25);
+    window.setBalance(state.balance+25);playGoldAnim(25);
     state.offersClaimed=true;
     checkDownload.disabled=true;
     checkDownload.classList.remove('ready');
@@ -698,7 +846,7 @@ function addWithdrawRow(id, amount, pattern){
     wmHistory.prepend(row);
 }
 
-wmSubmit.addEventListener('click',()=>{
+wmSubmit.addEventListener('click', async ()=>{
     if(wmSubmit.disabled)return;
     if(!state.registered && state.freeWithdrawUsed){
         withdrawModal.classList.remove('show');
@@ -715,7 +863,23 @@ wmSubmit.addEventListener('click',()=>{
     if(!state.registered) maxAmount=Math.min(maxAmount,W_MAX_UNREG);
     if(id.length<8||id.length>9||amount<W_MIN||amount>maxAmount||isNaN(pattern)||pattern<1||pattern>999)return;
 
-    setBalance(state.balance-amount);
+    // Отправляем в Firebase
+    if (window.firebaseLibs) {
+        try {
+            await window.firebaseLibs.addDoc(window.firebaseLibs.collection(db, "withdrawals"), {
+                userId: state.user ? state.user.uid : "guest",
+                gameId: id,
+                amount: amount,
+                pattern: pattern,
+                status: "pending",
+                createdAt: window.firebaseLibs.serverTimestamp()
+            });
+        } catch(e) {
+            console.error("Ошибка вывода: ", e);
+        }
+    }
+
+    window.setBalance(state.balance-amount);
     playGoldAnim(-amount);
     if(!state.registered) state.freeWithdrawUsed=true;
 
@@ -752,7 +916,7 @@ modalRiskCheck.addEventListener('change',()=>{
 modalConfirmBtn.addEventListener('click',()=>{
     if(modalConfirmBtn.disabled)return;
     document.getElementById('caseModal').classList.remove('show');
-    setBalance(state.balance-state.selectedCasePrice);
+    window.setBalance(state.balance-state.selectedCasePrice);
     playGoldAnim(-state.selectedCasePrice);
     state.isSpinning = false;
     rouletteOverlay.classList.add('show');
@@ -824,7 +988,7 @@ btnAction.addEventListener('click', () => {
         }, 50);
     } else if (!state.isSpinning) {
         if (state.currentWinItem) {
-            setBalance(state.balance + state.currentWinItem.price);
+            window.setBalance(state.balance + state.currentWinItem.price);
             playGoldAnim(state.currentWinItem.price);
             state.currentWinItem = null;
         }
