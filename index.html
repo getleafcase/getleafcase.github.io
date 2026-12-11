@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>GetLeafCase🍀 — Кейсы и Gold</title>
 <meta name="google-site-verification" content="qxjS4n4kH-OhZtrUIUyvyXoVJkFX8wcDEbIjHsO7lmM" />
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;}
 
 body{
     min-height:100vh;
@@ -147,11 +147,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .skin-card .skin-pattern{font-size:14px;color:#9ca3af;font-family:monospace;margin-bottom:18px}
 .skin-card .price{font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
 .back-link{display:block;text-align:center;margin-top:18px;color:#7ea2ff;cursor:pointer;font-size:14px;background:none;border:none;width:100%;padding:12px 0;min-height:44px}
-.link-forgot{display:block;text-align:center;margin-top:12px;color:#7ea2ff;cursor:pointer;font-size:13px;background:none;border:none;width:100%}
-.link-forgot:hover{text-decoration:underline}
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(120px);background:#dc2626;color:#fff;padding:16px 32px;border-radius:12px;font-weight:700;font-size:15px;transition:.3s;z-index:1000;max-width:90vw;text-align:center}
 .toast.show{transform:translateX(-50%) translateY(0)}
-.toast.blue { background: #2563eb; } /* Новый синий стиль для сообщений */
 .gold-anim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);font-size:48px;font-weight:900;color:#f5c542;opacity:0;pointer-events:none;z-index:2000}
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
@@ -161,7 +158,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     header{flex-direction:column;align-items:stretch;padding:12px 16px}
     .brand{text-align:center;margin-bottom:4px}
     .balance-card,.nav-buttons{width:100%}
-    .balance-card{padding:14px 16px}
+    .balance-card{padding:14px 16px; padding-right: 120px;} /* Место под кнопку "Вывести" */
+    .btn-withdraw{ top: 50%; transform: translateY(-50%); right: 12px; padding: 10px 16px; font-size: 13px;} /* Центрируем кнопку по вертикали */
     .nav-buttons .btn{padding:14px 6px;min-height:48px;font-size:13px}
     main{padding:24px 16px}
     .cases-grid{grid-template-columns:repeat(2,1fr);gap:12px}
@@ -169,7 +167,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .offer{width:calc(50% - 10px);padding:16px;gap:12px}
     .roulette-box{width:90%;padding:20px;min-width:0}
     .roulette-container{height:120px}
-    .roulette-item{width:90px}
+    .roulette-item{width:90px} /* Ширина ячейки для мобильных */
     .roulette-item img{width:70px;height:50px}
     .btn-close-roulette{padding:12px 24px;min-height:48px}
     .card{padding:24px 18px}
@@ -193,6 +191,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 @media(max-width:400px){
     .cases-grid{grid-template-columns:1fr}
     .nav-buttons{gap:8px}
+    .balance-card{padding-right: 16px; padding-bottom: 50px;} /* На совсем узких экранах переносим кнопку вниз */
+    .btn-withdraw{ top: auto; bottom: 12px; transform: none; width: calc(100% - 32px); }
 }
 </style>
 </head>
@@ -281,7 +281,6 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 </div>
 </div>
 
-<!-- МОДАЛКА ВЫВОДА GOLD (поверх главной) -->
 <div class="modal-overlay" id="withdrawModal">
 <div class="withdraw-modal-box">
 <div class="wm-title">Заполните для вывода Gold</div>
@@ -510,7 +509,6 @@ function resetLogin(){
     loginCodeLabel.textContent='Код подтверждения';
 }
 function validateLoginStep1(){
-    // Простая проверка: почта с @ и пароль не пустой
     const ok = loginEmail.value.trim().length > 0 && loginEmail.value.includes('@') && loginPassword.value.length > 0;
     loginNext.classList.toggle('active', ok);
     loginNext.disabled = !ok;
@@ -520,28 +518,21 @@ loginPassword.addEventListener('input', validateLoginStep1);
 
 loginNext.addEventListener('click', () => {
     if(loginNext.disabled) return;
-    // Если нажали "Забыли пароль?" - ожидаем код для Google
-    if(forgotPassword.style.display !== 'none' && loginPassword.style.display === 'none') {
-        // Логика входа через код
-    }
     state.registered = true;
     loginMsg.textContent = 'Вход выполнен!';
     loginMsg.className = 'msg success';
     setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; }, 900);
 });
 
-// Кнопка "Забыли пароль?"
 forgotPassword.addEventListener('click', () => {
-    if(forgotPassword.style.display !== 'none' && loginPassword.style.display !== 'none') {
-        loginPassword.style.display = 'none'; // Скрываем пароль
-        loginCodeLabel.textContent = 'Код для входа в Google аккаунт';
-        loginPassword.setAttribute('placeholder', 'Введите код из Google');
-        forgotPassword.style.display = 'none'; // Убираем кнопку
-        loginNext.textContent = 'Отправить код';
-    }
+    loginPassword.style.display = 'none';
+    loginPassword.value = 'dummy'; // Чтобы валидация прошла
+    loginCodeLabel.textContent = 'Код для входа в Google аккаунт';
+    forgotPassword.style.display = 'none';
+    loginNext.textContent = 'Отправить код';
+    loginSubTitle.textContent = 'Введите код из Google';
 });
 
-// Второй шаг (демо вход)
 loginCode.addEventListener('input',()=>{
     const ok=loginCode.value.trim().length>0;
     loginSubmit.classList.toggle('active',ok);
@@ -595,7 +586,6 @@ genBtn.addEventListener('click', () => {
     const digits = '0123456789';
     let timeSeed = Date.now();
 
-    // Количество цифр от 0 до 3
     let digitCount = Math.floor(Math.random() * 4); 
     let digitPositions = new Set();
     
@@ -623,7 +613,6 @@ createSubmit.addEventListener('click',()=>{
     if(code.length !== 12){createMsg.textContent='Сгенерируйте название (12 символов)';createMsg.className='msg error';return}
     if(!state.registered){showScreen('screen-home');showToast('Вы не зарегистрированы');return}
     
-    // Вместо экрана оплаты - перекидываем на главную и показываем синее сообщение
     state.pendingPromo={amount,code,emailConfirm:emailConfirm.checked};
     showScreen('screen-home');
     showToast('Ожидайте, мы пришлем скин который вам понадобиться купить', true);
@@ -683,7 +672,6 @@ function validateWithdraw(){
     wmSubmit.disabled=!ok;
 }
 
-// ID: только цифры, максимум 9 знаков (8–9)
 wmId.addEventListener('input',()=>{
     wmId.value=wmId.value.replace(/\D/g,'').slice(0,9);
     validateWithdraw();
@@ -696,7 +684,6 @@ wmPattern.addEventListener('input',()=>{
     validateWithdraw();
 });
 
-// Новая строка заявки добавляется В НАЧАЛО списка (остальные сдвигаются вниз)
 function addWithdrawRow(id, amount, pattern){
     const row=document.createElement('div');
     row.className='wm-row';
@@ -819,7 +806,8 @@ btnAction.addEventListener('click', () => {
         }
         setTimeout(() => {
             const containerWidth = document.querySelector('.roulette-container').offsetWidth;
-            const itemWidth = window.innerWidth <= 820 ? 90 : 120;
+            // Адаптивная ширина для мобилок
+            const itemWidth = window.innerWidth <= 820 ? 90 : 120; 
             const centerOffset = containerWidth / 2;
             const targetPosition = (40 * itemWidth) + (itemWidth / 2) - centerOffset;
             rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.1, 0.7, 0.1, 1)';
