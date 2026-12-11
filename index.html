@@ -532,12 +532,8 @@ function loadLocalProgress() {
     if (savedBalance && !state.user) {
         setBalance(parseInt(savedBalance));
     }
-    const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
-    if (savedClaimed === 'true') {
-        state.offersClaimed = true;
-        document.getElementById('checkDownload').disabled = true;
-        document.getElementById('checkDownload').textContent = 'Получено ✓';
-    }
+
+    // Восстанавливаем посещенные ссылки
     const savedVisited = localStorage.getItem('getleaf_visited_offers');
     if (savedVisited) {
         JSON.parse(savedVisited).forEach(app => {
@@ -545,6 +541,22 @@ function loadLocalProgress() {
             const offer = document.querySelector(`.offer[data-app="${app}"]`);
             if(offer) offer.classList.add('visited');
         });
+    }
+
+    // Восстанавливаем статус "Бонус получен" и блокируем кнопку
+    const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
+    if (savedClaimed === 'true') {
+        state.offersClaimed = true;
+        const checkDownloadBtn = document.getElementById('checkDownload');
+        checkDownloadBtn.disabled = true;
+        checkDownloadBtn.classList.remove('ready');
+        checkDownloadBtn.textContent = 'Получено ✓';
+    } 
+    // Если бонус еще не получен, но все 4 ссылки уже посещены (например, перезашли до получения)
+    else if (state.visitedOffers.size === 4) {
+        const checkDownloadBtn = document.getElementById('checkDownload');
+        checkDownloadBtn.classList.add('ready');
+        checkDownloadBtn.textContent = 'Забрать 25 Gold';
     }
 }
 
