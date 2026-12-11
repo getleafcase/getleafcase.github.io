@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>GetLeafCase🍀 — Кейсы и Gold</title>
 <meta name="google-site-verification" content="qxjS4n4kH-OhZtrUIUyvyXoVJkFX8wcDEbIjHsO7lmM" />
+<title>GetLeafCase🍀 — Кейсы и Gold</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;}
 
@@ -147,8 +147,11 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .skin-card .skin-pattern{font-size:14px;color:#9ca3af;font-family:monospace;margin-bottom:18px}
 .skin-card .price{font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
 .back-link{display:block;text-align:center;margin-top:18px;color:#7ea2ff;cursor:pointer;font-size:14px;background:none;border:none;width:100%;padding:12px 0;min-height:44px}
+.link-forgot{display:block;text-align:center;margin-top:12px;color:#7ea2ff;cursor:pointer;font-size:13px;background:none;border:none;width:100%}
+.link-forgot:hover{text-decoration:underline}
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(120px);background:#dc2626;color:#fff;padding:16px 32px;border-radius:12px;font-weight:700;font-size:15px;transition:.3s;z-index:1000;max-width:90vw;text-align:center}
 .toast.show{transform:translateX(-50%) translateY(0)}
+.toast.blue { background: #2563eb; }
 .gold-anim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);font-size:48px;font-weight:900;color:#f5c542;opacity:0;pointer-events:none;z-index:2000}
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
@@ -158,8 +161,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     header{flex-direction:column;align-items:stretch;padding:12px 16px}
     .brand{text-align:center;margin-bottom:4px}
     .balance-card,.nav-buttons{width:100%}
-    .balance-card{padding:14px 16px; padding-right: 120px;} /* Место под кнопку "Вывести" */
-    .btn-withdraw{ top: 50%; transform: translateY(-50%); right: 12px; padding: 10px 16px; font-size: 13px;} /* Центрируем кнопку по вертикали */
+    .balance-card{padding:14px 16px; padding-right: 120px;}
+    .btn-withdraw{ top: 50%; transform: translateY(-50%); right: 12px; padding: 10px 16px; font-size: 13px;}
     .nav-buttons .btn{padding:14px 6px;min-height:48px;font-size:13px}
     main{padding:24px 16px}
     .cases-grid{grid-template-columns:repeat(2,1fr);gap:12px}
@@ -167,7 +170,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .offer{width:calc(50% - 10px);padding:16px;gap:12px}
     .roulette-box{width:90%;padding:20px;min-width:0}
     .roulette-container{height:120px}
-    .roulette-item{width:90px} /* Ширина ячейки для мобильных */
+    .roulette-item{width:90px}
     .roulette-item img{width:70px;height:50px}
     .btn-close-roulette{padding:12px 24px;min-height:48px}
     .card{padding:24px 18px}
@@ -191,7 +194,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 @media(max-width:400px){
     .cases-grid{grid-template-columns:1fr}
     .nav-buttons{gap:8px}
-    .balance-card{padding-right: 16px; padding-bottom: 50px;} /* На совсем узких экранах переносим кнопку вниз */
+    .balance-card{padding-right: 16px; padding-bottom: 50px;}
     .btn-withdraw{ top: auto; bottom: 12px; transform: none; width: calc(100% - 32px); }
 }
 </style>
@@ -354,30 +357,30 @@ const disabledCases = ['c3', 'c4', 'c5', 'c6'];
 
 const caseItems = {
     c1: [
-        { id: 1, name: 'Reactor', img: 'images/skins/skin1.jpg', price: 21, weight: 15.0 },
-        { id: 2, name: 'Insanity', img: 'images/skins/skin2.jpg', price: 22, weight: 14.0 },
-        { id: 3, name: 'Xenoguard', img: 'images/skins/skin3.jpg', price: 23, weight: 13.0 },
-        { id: 4, name: 'Pro', img: 'images/skins/skin4.jpg', price: 24, weight: 12.0 },
+        { id: 1, name: 'Reactor', img: 'images/skins/skin1.jpg', price: 21, weight: 10.0 },
+        { id: 2, name: 'Insanity', img: 'images/skins/skin2.jpg', price: 22, weight: 10.0 },
+        { id: 3, name: 'Xenoguard', img: 'images/skins/skin3.jpg', price: 23, weight: 10.0 },
+        { id: 4, name: 'Pro', img: 'images/skins/skin4.jpg', price: 24, weight: 10.0 },
         { id: 5, name: 'Celestial Tiger', img: 'images/skins/skin5.jpg', price: 27, weight: 10.0 },
-        { id: 6, name: 'Lab Prototype', img: 'images/skins/skin6.jpg', price: 22, weight: 8.0 },
-        { id: 7, name: 'Beagle', img: 'images/skins/skin7.jpg', price: 23, weight: 6.0 },
-        { id: 8, name: 'Dragon Flame', img: 'images/skins/skin8.jpg', price: 29, weight: 4.0 },
-        { id: 9, name: 'Grunge', img: 'images/skins/skin9.jpg', price: 32, weight: 2.0 },
-        { id: 10, name: 'Gilded Gale', img: 'images/skins/skin10.jpg', price: 100, weight: 0.5 }
+        { id: 6, name: 'Lab Prototype', img: 'images/skins/skin6.jpg', price: 22, weight: 10.0 },
+        { id: 7, name: 'Beagle', img: 'images/skins/skin7.jpg', price: 23, weight: 10.0 },
+        { id: 8, name: 'Dragon Flame', img: 'images/skins/skin8.jpg', price: 29, weight: 8.0 },
+        { id: 9, name: 'Grunge', img: 'images/skins/skin9.jpg', price: 32, weight: 5.0 },
+        { id: 10, name: 'Gilded Gale', img: 'images/skins/skin10.jpg', price: 100, weight: 1.0 }
     ],
     c2: [
-        { id: 1, name: 'Carbon (AKR)', img: 'images/skins2/skin1.jpg', price: 72, weight: 15.0 },
-        { id: 2, name: 'Pathfinder (SM1014)', img: 'images/skins2/skin2.jpg', price: 73, weight: 14.0 },
-        { id: 3, name: 'Predator (Deagle)', img: 'images/skins2/skin3.jpg', price: 81, weight: 12.0 },
+        { id: 1, name: 'Carbon (AKR)', img: 'images/skins2/skin1.jpg', price: 72, weight: 10.0 },
+        { id: 2, name: 'Pathfinder (SM1014)', img: 'images/skins2/skin2.jpg', price: 73, weight: 10.0 },
+        { id: 3, name: 'Predator (Deagle)', img: 'images/skins2/skin3.jpg', price: 81, weight: 10.0 },
         { id: 4, name: 'Project Z9 (MP5)', img: 'images/skins2/skin4.jpg', price: 85, weight: 10.0 },
-        { id: 5, name: 'Splinter Storm (TEC-9)', img: 'images/skins2/skin5.jpg', price: 88, weight: 8.0 },
-        { id: 6, name: 'Sport (AKR)', img: 'images/skins2/skin6.jpg', price: 89, weight: 7.0 },
-        { id: 7, name: 'Restless (TEC-9)', img: 'images/skins2/skin7.jpg', price: 92, weight: 5.0 },
-        { id: 8, name: 'Graffiti (MP7)', img: 'images/skins2/skin8.jpg', price: 91, weight: 4.0 },
-        { id: 9, name: 'Dragon (AWM)', img: 'images/skins2/skin9.jpg', price: 92, weight: 3.0 },
-        { id: 10, name: 'Sketch (AKR)', img: 'images/skins2/skin10.jpg', price: 97, weight: 2.0 },
-        { id: 11, name: 'BOOM (AWM)', img: 'images/skins2/skin11.jpg', price: 130, weight: 0.8 },
-        { id: 12, name: 'Samurai (P90)', img: 'images/skins2/skin12.jpg', price: 140, weight: 0.2 }
+        { id: 5, name: 'Splinter Storm (TEC-9)', img: 'images/skins2/skin5.jpg', price: 88, weight: 10.0 },
+        { id: 6, name: 'Sport (AKR)', img: 'images/skins2/skin6.jpg', price: 89, weight: 10.0 },
+        { id: 7, name: 'Restless (TEC-9)', img: 'images/skins2/skin7.jpg', price: 92, weight: 8.0 },
+        { id: 8, name: 'Graffiti (MP7)', img: 'images/skins2/skin8.jpg', price: 91, weight: 8.0 },
+        { id: 9, name: 'Dragon (AWM)', img: 'images/skins2/skin9.jpg', price: 92, weight: 5.0 },
+        { id: 10, name: 'Sketch (AKR)', img: 'images/skins2/skin10.jpg', price: 97, weight: 5.0 },
+        { id: 11, name: 'BOOM (AWM)', img: 'images/skins2/skin11.jpg', price: 130, weight: 2.0 },
+        { id: 12, name: 'Samurai (P90)', img: 'images/skins2/skin12.jpg', price: 140, weight: 1.0 }
     ]
 };
 
@@ -526,7 +529,7 @@ loginNext.addEventListener('click', () => {
 
 forgotPassword.addEventListener('click', () => {
     loginPassword.style.display = 'none';
-    loginPassword.value = 'dummy'; // Чтобы валидация прошла
+    loginPassword.value = 'dummy';
     loginCodeLabel.textContent = 'Код для входа в Google аккаунт';
     forgotPassword.style.display = 'none';
     loginNext.textContent = 'Отправить код';
@@ -806,7 +809,6 @@ btnAction.addEventListener('click', () => {
         }
         setTimeout(() => {
             const containerWidth = document.querySelector('.roulette-container').offsetWidth;
-            // Адаптивная ширина для мобилок
             const itemWidth = window.innerWidth <= 820 ? 90 : 120; 
             const centerOffset = containerWidth / 2;
             const targetPosition = (40 * itemWidth) + (itemWidth / 2) - centerOffset;
