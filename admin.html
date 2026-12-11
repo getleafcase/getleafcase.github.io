@@ -54,17 +54,17 @@
         </div>
 
         <div class="section">
-            <h2>2. Список промокодов</h2>
+            <h2>2. Список промокодов (База 2)</h2>
             <div id="promoList">Загрузка...</div>
         </div>
 
         <div class="section">
-            <h2>3. Заявки на вывод</h2>
+            <h2>3. Заявки на вывод (База 1)</h2>
             <div id="withdrawList">Загрузка...</div>
         </div>
         
         <div class="section">
-            <h2>4. Пользователи</h2>
+            <h2>4. Пользователи (База 3)</h2>
             <div id="usersList">Загрузка...</div>
         </div>
     </div>
@@ -99,18 +99,15 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
 <script>
     let isAdminLoggedIn = false;
 
-    // Проверяем, вошел ли админ (при загрузке страницы)
     setTimeout(() => {
         if (!window.auth) return;
         window.authLibs.onAuthStateChanged(window.auth, (user) => {
             if (user && user.email === "admin@getleafcase.com") {
-                // Если это именно админ
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
                 isAdminLoggedIn = true;
                 loadData();
             } else if (user) {
-                // Если вошел кто-то другой (не админ)
                 window.authLibs.signOut(window.auth);
                 document.getElementById('loginError').textContent = "У вас нет прав администратора.";
             }
@@ -130,7 +127,6 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
 
         try {
             await window.authLibs.signInWithEmailAndPassword(window.auth, email, pass);
-            // Проверка, что это именно админ
             if (window.auth.currentUser.email === "admin@getleafcase.com") {
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
@@ -150,7 +146,7 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
     async function logoutAdmin() {
         if (window.authLibs && window.auth) {
             await window.authLibs.signOut(window.auth);
-            location.reload(); // Перезагружаем страницу
+            location.reload();
         }
     }
 
@@ -183,7 +179,6 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
     async function loadData() {
         if (!window.db) { setTimeout(loadData, 500); return; }
         
-        // 1. Промокоды
         const promoList = document.getElementById('promoList');
         promoList.innerHTML = '';
         const promoSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "promocodes"));
@@ -195,7 +190,6 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
             </div>`;
         });
 
-        // 2. Заявки на вывод
         const withdrawList = document.getElementById('withdrawList');
         withdrawList.innerHTML = '';
         const wSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "withdrawals"));
@@ -212,7 +206,6 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
             </div>`;
         });
 
-        // 3. Пользователи
         const usersList = document.getElementById('usersList');
         usersList.innerHTML = '';
         const uSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "users"));
@@ -236,7 +229,6 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
         }
     }
 
-    // Делаем функции глобальными
     window.loginAdmin = loginAdmin;
     window.logoutAdmin = logoutAdmin;
     window.createPromo = createPromo;
