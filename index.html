@@ -519,6 +519,44 @@ const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
 
 // ==========================================
+// СОХРАНЕНИЕ ПРОГРЕССА В КУКИ (localStorage)
+// ==========================================
+function saveLocalProgress() {
+    localStorage.setItem('getleaf_guest_balance', state.balance);
+    localStorage.setItem('getleaf_offers_claimed', state.offersClaimed);
+    localStorage.setItem('getleaf_visited_offers', JSON.stringify([...state.visitedOffers]));
+}
+
+function loadLocalProgress() {
+    const savedBalance = localStorage.getItem('getleaf_guest_balance');
+    if (savedBalance && !state.user) {
+        setBalance(parseInt(savedBalance));
+    }
+    const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
+    if (savedClaimed === 'true') {
+        state.offersClaimed = true;
+        document.getElementById('checkDownload').disabled = true;
+        document.getElementById('checkDownload').textContent = 'Получено ✓';
+    }
+    const savedVisited = localStorage.getItem('getleaf_visited_offers');
+    if (savedVisited) {
+        JSON.parse(savedVisited).forEach(app => {
+            state.visitedOffers.add(app);
+            const offer = document.querySelector(`.offer[data-app="${app}"]`);
+            if(offer) offer.classList.add('visited');
+        });
+    }
+}
+
+const oldSetBalance = setBalance;
+window.setBalance = function(v) {
+    oldSetBalance(v);
+    if (!state.user) {
+        saveLocalProgress();
+    }
+};
+
+// ==========================================
 // ИНТЕГРАЦИЯ С FIREBASE
 // ==========================================
 let auth, db, firebaseLibs;
@@ -537,7 +575,7 @@ function initFirebase() {
         } else {
             state.user = null;
             state.registered = false;
-            setBalance(0);
+            loadLocalProgress();
             document.getElementById('btnLogin').textContent = 'Войти';
         }
     });
@@ -565,138 +603,11 @@ async function updateUserBalance(newBalance) {
     }
 }
 
-const oldSetBalance = setBalance;
-window.setBalance = function(v) {
-    oldSetBalance(v);
-    if (state.user) {
-        updateUserBalance(v);
-    }
-};
-
 setTimeout(initFirebase, 500); 
 
 // ==========================================
-// ЛОГИКА ПОЛИТИКИ (Добавлена внутрь скрипта)
+// ЛОГИКА ВХОДА (С ПЕРЕНОСОМ БАЛАНСА)
 // ==========================================
-const checkCookies = document.getElementById('checkCookies');
-const checkPolicy = document.getElementById('checkPolicy');
-const policyContinueBtn = document.getElementById('policyContinueBtn');
-const policyOverlay = document.getElementById('policyOverlay');
-const policyMainScreen = document.getElementById('policyMainScreen');
-const policyTextScreen = document.getElementById('policyTextScreen');
-
-if (localStorage.getItem('getleaf_policy_accepted') === 'true') {
-    policyOverlay.classList.add('hidden-policy');
-}
-
-function validatePolicy() {
-    if (checkCookies.checked && checkPolicy.checked) {
-        policyContinueBtn.disabled = false;
-        policyContinueBtn.classList.add('active');
-    } else {
-        policyContinueBtn.disabled = true;
-        policyContinueBtn.classList.remove('active');
-    }
-}
-
-checkCookies.addEventListener('change', validatePolicy);
-checkPolicy.addEventListener('change', validatePolicy);
-
-document.getElementById('showPolicyBtn').addEventListener('click', () => {
-    policyMainScreen.style.display = 'none';
-    policyTextScreen.style.display = 'block';
-});
-
-document.getElementById('backToPolicyBtn').addEventListener('click', () => {
-    policyMainScreen.style.display = 'block';
-    policyTextScreen.style.display = 'none';
-});
-
-policyContinueBtn.addEventListener('click', () => {
-    if (!policyContinueBtn.disabled) {
-        localStorage.setItem('getleaf_policy_accepted', 'true');
-        policyOverlay.classList.add('hidden-policy');
-    }
-});
-
-// ==========================================
-
-function renderCases() {
-    const grid = document.getElementById('casesGrid');
-    grid.innerHTML = '';
-    casesData.forEach(c => {
-        const card = document.createElement('div');
-        card.className = 'case-card';
-        if (disabledCases.includes(c.id)) card.classList.add('disabled');
-        card.onclick = () => handleCaseClick(c.id, c.price, c.name);
-        card.innerHTML = `
-            <div class="case-img-wrap">
-                <img src="${c.img}" class="case-img" onerror="this.style.opacity='0'">
-            </div>
-            <div class="case-price">${c.price} G</div>
-            <div class="case-name">${c.name}</div>
-        `;
-        grid.appendChild(card);
-    });
-}
-
-function handleCaseClick(id, price, name) {
-    if (disabledCases.includes(id)) {
-        showToast('Временно не доступно');
-        return;
-    }
-    if(state.balance < price){ showToast('Не хватает Gold'); return; }
-    state.selectedCaseId = id;
-    state.selectedCasePrice = price;
-    document.getElementById('modalCaseName').textContent = `"${name}"`;
-    document.getElementById('modalRiskCheck').checked = false;
-    const btn = document.getElementById('modalConfirmBtn');
-    btn.disabled = true; btn.classList.remove('active'); btn.textContent = 'Вы не подтвердили';
-    document.getElementById('caseModal').classList.add('show');
-}
-
-function updateChancesUI() {
-    const items = caseItems[state.selectedCaseId];
-    if (!items) return;
-    let totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
-    let sums = { rare: 0, epic: 0, legendary: 0, arcane: 0 };
-    items.forEach(item => {
-        let group = 'rare';
-        if (item.weight >= 0 && item.weight <= 0.99) group = 'arcane';
-        else if (item.weight >= 1 && item.weight <= 2.99) group = 'legendary';
-        else if (item.weight >= 3 && item.weight <= 14.99) group = 'epic';
-        else group = 'rare';
-        sums[group] += item.weight;
-    });
-    const percent = (val) => ((val / totalWeight) * 100).toFixed(2) + '%';
-    document.getElementById('chanceRare').textContent = percent(sums.rare);
-    document.getElementById('chanceEpic').textContent = percent(sums.epic);
-    document.getElementById('chanceLegendary').textContent = percent(sums.legendary);
-    document.getElementById('chanceArcane').textContent = percent(sums.arcane);
-}
-
-document.getElementById('modalBackBtn').addEventListener('click', () => {
-    document.getElementById('caseModal').classList.remove('show');
-});
-
-document.getElementById('btnLogin').addEventListener('click',()=>{
-    if (state.user) {
-        if (window.firebaseLibs) {
-            window.firebaseLibs.signOut(auth);
-            showToast('Вы вышли из аккаунта');
-            showScreen('screen-home');
-        }
-    } else {
-        resetLogin();
-        showScreen('screen-login');
-    }
-});
-
-document.getElementById('btnPromo').addEventListener('click',()=>{resetPromo();showScreen('screen-promo')});
-document.getElementById('btnCreate').addEventListener('click',()=>{resetCreate();showScreen('screen-create')});
-document.querySelectorAll('[data-back]').forEach(btn=>btn.addEventListener('click',()=>showScreen('screen-home')));
-
-// ===================== ЛОГИКА ВХОДА =====================
 const loginEmail=document.getElementById('loginEmail'),
       loginPassword=document.getElementById('loginPassword'),
       loginNext=document.getElementById('loginNext'),
@@ -753,12 +664,21 @@ loginNext.addEventListener('click', async () => {
         if (error.code === 'auth/user-not-found') {
             try {
                 await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
+                
+                // ПЕРЕНОС БАЛАНСА ИЗ КУКИ В БАЗУ
+                const currentBalance = state.balance;
                 await window.firebaseLibs.setDoc(window.firebaseLibs.doc(db, "users", auth.currentUser.uid), {
                     email: email,
-                    balance: 0,
+                    balance: currentBalance,
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
-                loginMsg.textContent = 'Аккаунт создан!';
+                
+                // Очищаем куки после переноса
+                localStorage.removeItem('getleaf_guest_balance');
+                localStorage.removeItem('getleaf_offers_claimed');
+                localStorage.removeItem('getleaf_visited_offers');
+
+                loginMsg.textContent = 'Аккаунт создан! Баланс перенесен.';
                 loginMsg.className = 'msg success';
                 setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
             } catch (regError) {
@@ -796,7 +716,7 @@ loginSubmit.addEventListener('click',()=>{
     setTimeout(()=>{showScreen('screen-home');loginMsg.textContent=''; resetLogin();},900)
 });
 
-// ПРОМОКОДЫ (Здесь удален старый код a1234567890b)
+// ПРОМОКОДЫ (СТАРЫЙ КОД УДАЛЕН, БУДЕТ ЧЕРЕЗ БАЗУ)
 const promoInput=document.getElementById('promoInput'),promoRun=document.getElementById('promoRun'),promoMsg=document.getElementById('promoMsg');
 function resetPromo(){promoInput.value='';promoRun.classList.remove('active');promoRun.disabled=true;promoMsg.textContent=''}
 promoInput.addEventListener('input',()=>{
@@ -807,9 +727,6 @@ promoInput.addEventListener('input',()=>{
 promoRun.addEventListener('click',()=>{
     if(promoRun.disabled)return;
     const code=promoInput.value.trim();
-    
-    // ЗДЕСЬ БУДЕТ ПРОВЕРКА ИЗ БАЗЫ ДАННЫХ (в следующем обновлении)
-    // Пока просто заглушка
     promoMsg.textContent='Такого промокода нет';
     promoMsg.className='msg error';
 });
@@ -859,12 +776,17 @@ document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg
 
 // СКАЧИВАНИЯ
 const checkDownload=document.getElementById('checkDownload'),homeMsg=document.getElementById('homeError'),offerLinks=document.querySelectorAll('[data-offer]');
-offerLinks.forEach(link=>{link.addEventListener('click',()=>{const offer=link.closest('.offer');const app=offer.dataset.app;state.visitedOffers.add(app);offer.classList.add('visited');if(state.visitedOffers.size===4&&!state.offersClaimed){checkDownload.classList.add('ready');checkDownload.textContent='Забрать 25 Gold'}})});
+offerLinks.forEach(link=>{link.addEventListener('click',()=>{const offer=link.closest('.offer');const app=offer.dataset.app;state.visitedOffers.add(app);offer.classList.add('visited');if(state.visitedOffers.size===4&&!state.offersClaimed){checkDownload.classList.add('ready');checkDownload.textContent='Забрать 25 Gold'} saveLocalProgress();})});
+
 checkDownload.addEventListener('click',()=>{
     if(state.offersClaimed){showToast('Бонус уже получен в этой сессии');return}
     if(state.visitedOffers.size<4){homeMsg.classList.add('show');setTimeout(()=>homeMsg.classList.remove('show'),2000);return}
-    window.setBalance(state.balance+25);playGoldAnim(25);
+    
+    window.setBalance(state.balance+25);
+    playGoldAnim(25);
     state.offersClaimed=true;
+    saveLocalProgress();
+    
     checkDownload.disabled=true;
     checkDownload.classList.remove('ready');
     checkDownload.textContent='Получено ✓';
@@ -1089,6 +1011,48 @@ btnInfo.addEventListener('click', (e) => {
 document.addEventListener('click', (e) => {
     if (!chancesPopup.contains(e.target) && e.target !== btnInfo) {
         chancesPopup.classList.remove('show');
+    }
+});
+
+// Политика и куки (логика)
+const checkCookies = document.getElementById('checkCookies');
+const checkPolicy = document.getElementById('checkPolicy');
+const policyContinueBtn = document.getElementById('policyContinueBtn');
+const policyOverlay = document.getElementById('policyOverlay');
+const policyMainScreen = document.getElementById('policyMainScreen');
+const policyTextScreen = document.getElementById('policyTextScreen');
+
+if (localStorage.getItem('getleaf_policy_accepted') === 'true') {
+    policyOverlay.classList.add('hidden-policy');
+}
+
+function validatePolicy() {
+    if (checkCookies.checked && checkPolicy.checked) {
+        policyContinueBtn.disabled = false;
+        policyContinueBtn.classList.add('active');
+    } else {
+        policyContinueBtn.disabled = true;
+        policyContinueBtn.classList.remove('active');
+    }
+}
+
+checkCookies.addEventListener('change', validatePolicy);
+checkPolicy.addEventListener('change', validatePolicy);
+
+document.getElementById('showPolicyBtn').addEventListener('click', () => {
+    policyMainScreen.style.display = 'none';
+    policyTextScreen.style.display = 'block';
+});
+
+document.getElementById('backToPolicyBtn').addEventListener('click', () => {
+    policyMainScreen.style.display = 'block';
+    policyTextScreen.style.display = 'none';
+});
+
+policyContinueBtn.addEventListener('click', () => {
+    if (!policyContinueBtn.disabled) {
+        localStorage.setItem('getleaf_policy_accepted', 'true');
+        policyOverlay.classList.add('hidden-policy');
     }
 });
 
