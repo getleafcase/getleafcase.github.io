@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GetLeafCase — Админ-панель</title>
+<style>
+    body { background: #0f1626; color: #fff; font-family: 'Segoe UI', sans-serif; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; background: #151d31; padding: 30px; border-radius: 18px; border: 1px solid #26324d; }
+    h1 { color: #f5c542; margin-bottom: 20px; text-align: center; }
+    .section { margin-bottom: 40px; padding: 20px; background: #0a0e17; border-radius: 12px; border: 1px solid #2b3752; }
+    .section h2 { color: #7ea2ff; margin-bottom: 15px; font-size: 18px; }
+    input, button { padding: 10px 15px; border-radius: 8px; border: none; font-size: 14px; margin-right: 10px; margin-bottom: 10px; }
+    input { background: #1e2a4a; color: #fff; border: 1px solid #2b3752; width: 100%; max-width: 300px; }
+    button { background: #3b5bdb; color: #fff; cursor: pointer; font-weight: bold; }
+    button:hover { background: #4a6ae8; }
+    .list-item { background: #151d31; padding: 10px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid #f5c542; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .list-item span { font-size: 14px; }
+    .status { font-weight: bold; color: #f59e0b; }
+    .btn-done { background: #16a34a; padding: 5px 10px; font-size: 12px; }
+    .btn-done:hover { background: #22c55e; }
+    #loginBox { text-align: center; margin-top: 50px; }
+    #adminPanel { display: none; }
+    .error { color: #ef4444; margin-top: 10px; }
+    .success { color: #22c55e; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Админ-панель GetLeafCase</h1>
+
+    <!-- Форма входа -->
+    <div id="loginBox">
+        <div class="section">
+            <h2>Вход для администратора</h2>
+            <input type="email" id="adminEmail" placeholder="Email админа" style="width: 100%; margin-bottom: 10px;">
+            <input type="password" id="adminPass" placeholder="Пароль" style="width: 100%; margin-bottom: 10px;">
+            <button onclick="loginAdmin()">Войти</button>
+            <p class="error" id="loginError"></p>
+        </div>
+    </div>
+
+    <!-- Сама панель -->
+    <div id="adminPanel">
+        <button onclick="logoutAdmin()" style="background: #dc2626; margin-bottom: 20px;">Выйти</button>
+        
+        <div class="section">
+            <h2>1. Создать промокод</h2>
+            <input type="text" id="newPromoCode" placeholder="Код (12 символов)" maxlength="12">
+            <input type="number" id="newPromoAmount" placeholder="Сумма Gold">
+            <button onclick="createPromo()">Создать</button>
+            <p class="success" id="createMsg"></p>
+        </div>
+
+        <div class="section">
+            <h2>2. Список промокодов</h2>
+            <div id="promoList">Загрузка...</div>
+        </div>
+
+        <div class="section">
+            <h2>3. Заявки на вывод</h2>
+            <div id="withdrawList">Загрузка...</div>
+        </div>
+        
+        <div class="section">
+            <h2>4. Пользователи</h2>
+            <div id="usersList">Загрузка...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDwNuMZy6z8ZtzDELq075wmcaK_3tFhn_Q",
+  authDomain: "getleafcase-d7a1a.firebaseapp.com",
+  projectId: "getleafcase-d7a1a",
+  storageBucket: "getleafcase-d7a1a.firebasestorage.app",
+  messagingSenderId: "830017734769",
+  appId: "1:830017734769:web:a166a951a8c578476273d0",
+  measurementId: "G-BQXWNLKB2E"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window.auth = auth;
+window.db = db;
+window.fs = { collection, addDoc, getDocs, doc, updateDoc, serverTimestamp };
+window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
+</script>
+
+<script>
+    let isAdminLoggedIn = false;
+
+    // Проверяем, вошел ли админ (при загрузке страницы)
+    setTimeout(() => {
+        if (!window.auth) return;
+        window.authLibs.onAuthStateChanged(window.auth, (user) => {
+            if (user && user.email === "admin@getleafcase.com") {
+                // Если это именно админ
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                isAdminLoggedIn = true;
+                loadData();
+            } else if (user) {
+                // Если вошел кто-то другой (не админ)
+                window.authLibs.signOut(window.auth);
+                document.getElementById('loginError').textContent = "У вас нет прав администратора.";
+            }
+        });
+    }, 500);
+
+    async function loginAdmin() {
+        const email = document.getElementById('adminEmail').value.trim();
+        const pass = document.getElementById('adminPass').value;
+        const err = document.getElementById('loginError');
+
+        if (!email || !pass) { err.textContent = "Введите почту и пароль"; return; }
+        if (!window.auth) { err.textContent = "Подождите, загрузка..."; return; }
+
+        err.textContent = "Проверка...";
+        err.style.color = "#7ea2ff";
+
+        try {
+            await window.authLibs.signInWithEmailAndPassword(window.auth, email, pass);
+            // Проверка, что это именно админ
+            if (window.auth.currentUser.email === "admin@getleafcase.com") {
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                isAdminLoggedIn = true;
+                loadData();
+            } else {
+                err.textContent = "Этот аккаунт не имеет прав администратора.";
+                err.style.color = "#ef4444";
+                await window.authLibs.signOut(window.auth);
+            }
+        } catch (error) {
+            err.textContent = "Неверный пароль или почта.";
+            err.style.color = "#ef4444";
+        }
+    }
+
+    async function logoutAdmin() {
+        if (window.authLibs && window.auth) {
+            await window.authLibs.signOut(window.auth);
+            location.reload(); // Перезагружаем страницу
+        }
+    }
+
+    async function createPromo() {
+        if (!isAdminLoggedIn) return;
+        const code = document.getElementById('newPromoCode').value.trim();
+        const amount = parseInt(document.getElementById('newPromoAmount').value);
+        if (code.length !== 12 || !amount) {
+            alert('Введите код из 12 символов и сумму Gold');
+            return;
+        }
+
+        try {
+            await window.fs.addDoc(window.fs.collection(window.db, "promocodes"), {
+                code: code,
+                amount: amount,
+                isUsed: false,
+                createdAt: window.fs.serverTimestamp()
+            });
+            document.getElementById('createMsg').textContent = "Промокод создан!";
+            document.getElementById('newPromoCode').value = '';
+            document.getElementById('newPromoAmount').value = '';
+            setTimeout(() => document.getElementById('createMsg').textContent = '', 3000);
+            loadData();
+        } catch (e) {
+            alert("Ошибка: " + e.message);
+        }
+    }
+
+    async function loadData() {
+        if (!window.db) { setTimeout(loadData, 500); return; }
+        
+        // 1. Промокоды
+        const promoList = document.getElementById('promoList');
+        promoList.innerHTML = '';
+        const promoSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "promocodes"));
+        if(promoSnapshot.empty) promoList.innerHTML = '<p style="color:#9ca3af;">Нет промокодов</p>';
+        promoSnapshot.forEach(doc => {
+            const data = doc.data();
+            promoList.innerHTML += `<div class="list-item">
+                <span><b>${data.code}</b> — ${data.amount} 🪙 (${data.isUsed ? 'Использован' : 'Активен'})</span>
+            </div>`;
+        });
+
+        // 2. Заявки на вывод
+        const withdrawList = document.getElementById('withdrawList');
+        withdrawList.innerHTML = '';
+        const wSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "withdrawals"));
+        if(wSnapshot.empty) withdrawList.innerHTML = '<p style="color:#9ca3af;">Нет заявок</p>';
+        wSnapshot.forEach((document) => {
+            const data = document.data();
+            const status = data.status === 'pending' ? 'В обработке' : 'Выполнено';
+            const btn = data.status === 'pending' ? 
+                `<button class="btn-done" onclick="markDone('${document.id}')">Выполнено</button>` : '';
+            
+            withdrawList.innerHTML += `<div class="list-item">
+                <span>ID: ${data.gameId} | ${data.amount} 🪙 | Pattern: #${data.pattern}</span>
+                <span class="status">${status} ${btn}</span>
+            </div>`;
+        });
+
+        // 3. Пользователи
+        const usersList = document.getElementById('usersList');
+        usersList.innerHTML = '';
+        const uSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "users"));
+        if(uSnapshot.empty) usersList.innerHTML = '<p style="color:#9ca3af;">Нет пользователей</p>';
+        uSnapshot.forEach(doc => {
+            const data = doc.data();
+            usersList.innerHTML += `<div class="list-item">
+                <span>Почта: <b>${data.email}</b> | Баланс: ${data.balance} 🪙</span>
+            </div>`;
+        });
+    }
+
+    async function markDone(docId) {
+        if (!window.db) return;
+        try {
+            const docRef = window.fs.doc(window.db, "withdrawals", docId);
+            await window.fs.updateDoc(docRef, { status: "done" });
+            loadData();
+        } catch(e) {
+            alert("Ошибка: " + e.message);
+        }
+    }
+
+    // Делаем функции глобальными
+    window.loginAdmin = loginAdmin;
+    window.logoutAdmin = logoutAdmin;
+    window.createPromo = createPromo;
+    window.markDone = markDone;
+</script>
+
+</body>
+</html>
