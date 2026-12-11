@@ -697,7 +697,7 @@ loginNext.addEventListener('click', async () => {
                 await window.firebaseLibs.setDoc(window.firebaseLibs.doc(db, "users", auth.currentUser.uid), {
                     email: email,
                     balance: currentBalance,
-                    offersClaimed: state.offersClaimed, // ПЕРЕНОСИМ СТАТУС БОНУСА
+                    offersClaimed: state.offersClaimed,
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
                 
@@ -810,15 +810,11 @@ checkDownload.addEventListener('click',()=>{
     if(state.offersClaimed){showToast('Бонус уже получен в этой сессии');return}
     if(state.visitedOffers.size<4){homeMsg.classList.add('show');setTimeout(()=>homeMsg.classList.remove('show'),2000);return}
     
-    // Начисляем баланс
     window.setBalance(state.balance+25);
     playGoldAnim(25);
     state.offersClaimed=true;
-    
-    // Сохраняем в куки (для гостя)
     saveLocalProgress();
     
-    // Если авторизован, сохраняем в базу Firebase
     if (state.user) {
         updateUserOffersStatus(true);
     }
@@ -1092,6 +1088,7 @@ policyContinueBtn.addEventListener('click', () => {
     }
 });
 
+// Вызов отрисовки кейсов при загрузке
 renderCases();
 </script>
 </body>
