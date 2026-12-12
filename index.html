@@ -504,10 +504,13 @@ function loadLocalProgress() {
 
     const savedVisited = localStorage.getItem('getleaf_visited_offers');
     if (savedVisited) {
-        JSON.parse(savedVisited).forEach(app => {
+        const visitedArray = JSON.parse(savedVisited);
+        visitedArray.forEach(app => {
             state.visitedOffers.add(app);
             const offer = document.querySelector(`.offer[data-app="${app}"]`);
-            if(offer) offer.classList.add('visited');
+            if (offer) {
+                offer.classList.add('visited');
+            }
         });
     }
 
