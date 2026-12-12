@@ -518,15 +518,15 @@ function loadLocalProgress() {
     if (savedClaimed === "true") {
         // Если флаг true — блокируем навсегда
         state.offersClaimed = true;
-        checkDownloadBtn.disabled = true;
-        checkDownloadBtn.classList.remove('ready');
-        checkDownloadBtn.textContent = 'Получено ✓';
+        checkDownloadBtn.style.display = 'none'; // СКРЫВАЕМ КНОПКУ
     } else if (state.visitedOffers.size === 4) {
         // Если флага нет, но 4 ссылки посещены — кнопка активна
+        checkDownloadBtn.style.display = 'block';
         checkDownloadBtn.classList.add('ready');
         checkDownloadBtn.textContent = 'Забрать 25 Gold';
     } else {
         // По умолчанию — кнопка неактивна
+        checkDownloadBtn.style.display = 'block';
         checkDownloadBtn.disabled = true;
         checkDownloadBtn.classList.remove('ready');
         checkDownloadBtn.textContent = 'Проверить скачивание';
@@ -734,10 +734,8 @@ checkDownload.addEventListener('click', () => {
     // СОХРАНЯЕМ В КУКИ (с флагом!)
     saveLocalProgress();
     
-    // Блокируем кнопку
-    checkDownload.disabled = true;
-    checkDownload.classList.remove('ready');
-    checkDownload.textContent = 'Получено ✓';
+    // СКРЫВАЕМ КНОПКУ
+    checkDownload.style.display = 'none';
 });
 
 // ==========================================
