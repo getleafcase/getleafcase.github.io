@@ -510,15 +510,16 @@ function loadLocalProgress() {
         });
     }
 
+    // ЖЕСТКАЯ ПРОВЕРКА: если бонус уже получен, блокируем кнопку
     const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
+    const checkDownloadBtn = document.getElementById('checkDownload');
+    
     if (savedClaimed === 'true') {
         state.offersClaimed = true;
-        const checkDownloadBtn = document.getElementById('checkDownload');
         checkDownloadBtn.disabled = true;
         checkDownloadBtn.classList.remove('ready');
         checkDownloadBtn.textContent = 'Получено ✓';
     } else if (state.visitedOffers.size === 4) {
-        const checkDownloadBtn = document.getElementById('checkDownload');
         checkDownloadBtn.classList.add('ready');
         checkDownloadBtn.textContent = 'Забрать 25 Gold';
     }
