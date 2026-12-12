@@ -34,7 +34,7 @@
     <div id="loginBox">
         <div class="section">
             <h2>Вход для администратора</h2>
-            <input type="text" id="adminLogin" placeholder="Логин (admin)" style="width: 100%; margin-bottom: 10px;">
+            <input type="email" id="adminLogin" placeholder="Email (admin@getleafcase.com)" style="width: 100%; margin-bottom: 10px;">
             <input type="password" id="adminPass" placeholder="Пароль" style="width: 100%; margin-bottom: 10px;">
             <button onclick="loginAdmin()">Войти</button>
             <p class="error" id="loginError"></p>
@@ -73,6 +73,7 @@
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -86,37 +87,68 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 const db = getFirestore(app);
 
+window.auth = auth;
 window.db = db;
 window.fs = { collection, addDoc, getDocs, doc, updateDoc, serverTimestamp };
+window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
 </script>
 
 <script>
-    // ==========================================
-    // НАСТРОЙКИ ВХОДА (ИЗМЕНИТЕ ЗДЕСЬ)
-    // ==========================================
-    const ADMIN_LOGIN = "admin";
-    const ADMIN_PASS = "LeafAdmin#2026!"; 
-    // ==========================================
-
     let isAdminLoggedIn = false;
 
-    function loginAdmin() {
-        const log = document.getElementById('adminLogin').value.trim();
+    // Проверяем, вошел ли админ (при загрузке страницы)
+    setTimeout(() => {
+        if (!window.auth) return;
+        window.authLibs.onAuthStateChanged(window.auth, (user) => {
+            if (user && user.email === "admin@getleafcase.com") {
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                isAdminLoggedIn = true;
+                loadData();
+            } else if (user) {
+                window.authLibs.signOut(window.auth);
+                document.getElementById('loginError').textContent = "У вас нет прав администратора.";
+            }
+        });
+    }, 500);
+
+    async function loginAdmin() {
+        const email = document.getElementById('adminLogin').value.trim();
         const pass = document.getElementById('adminPass').value;
-        if (log === ADMIN_LOGIN && pass === ADMIN_PASS) {
-            document.getElementById('loginBox').style.display = 'none';
-            document.getElementById('adminPanel').style.display = 'block';
-            isAdminLoggedIn = true;
-            loadData();
-        } else {
-            document.getElementById('loginError').textContent = "Неверный логин или пароль!";
+        const err = document.getElementById('loginError');
+
+        if (!email || !pass) { err.textContent = "Введите почту и пароль"; return; }
+        if (!window.auth) { err.textContent = "Подождите, загрузка..."; return; }
+
+        err.textContent = "Проверка...";
+        err.style.color = "#7ea2ff";
+
+        try {
+            await window.authLibs.signInWithEmailAndPassword(window.auth, email, pass);
+            if (window.auth.currentUser.email === "admin@getleafcase.com") {
+                document.getElementById('loginBox').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                isAdminLoggedIn = true;
+                loadData();
+            } else {
+                err.textContent = "Этот аккаунт не имеет прав администратора.";
+                err.style.color = "#ef4444";
+                await window.authLibs.signOut(window.auth);
+            }
+        } catch (error) {
+            err.textContent = "Неверный пароль или почта.";
+            err.style.color = "#ef4444";
         }
     }
 
     function logoutAdmin() {
-        location.reload();
+        if (window.authLibs && window.auth) {
+            window.authLibs.signOut(window.auth);
+            location.reload();
+        }
     }
 
     async function createPromo() {
@@ -149,7 +181,6 @@ window.fs = { collection, addDoc, getDocs, doc, updateDoc, serverTimestamp };
     async function loadData() {
         if (!window.db) { setTimeout(loadData, 500); return; }
         
-        // 1. Промокоды
         const promoList = document.getElementById('promoList');
         promoList.innerHTML = '';
         const promoSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "promocodes"));
@@ -161,7 +192,6 @@ window.fs = { collection, addDoc, getDocs, doc, updateDoc, serverTimestamp };
             </div>`;
         });
 
-        // 2. Заявки на вывод
         const withdrawList = document.getElementById('withdrawList');
         withdrawList.innerHTML = '';
         const wSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "withdrawals"));
@@ -178,7 +208,6 @@ window.fs = { collection, addDoc, getDocs, doc, updateDoc, serverTimestamp };
             </div>`;
         });
 
-        // 3. Пользователи
         const usersList = document.getElementById('usersList');
         usersList.innerHTML = '';
         const uSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "users"));
