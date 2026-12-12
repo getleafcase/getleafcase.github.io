@@ -493,7 +493,8 @@ function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 
 // ==========================================
 function saveLocalProgress() {
     localStorage.setItem('getleaf_guest_balance', state.balance);
-    localStorage.setItem('getleaf_offers_claimed', state.offersClaimed);
+    // Сохраняем флаг как строку "true", чтобы точно сработало
+    localStorage.setItem('getleaf_offers_claimed', state.offersClaimed ? "true" : "false");
     localStorage.setItem('getleaf_visited_offers', JSON.stringify([...state.visitedOffers]));
 }
 
@@ -510,18 +511,25 @@ function loadLocalProgress() {
         });
     }
 
-    // ЖЕСТКАЯ ПРОВЕРКА: если бонус уже получен, блокируем кнопку
+    // ЧИТАЕМ ФЛАГ КАК СТРОКУ "true"
     const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
     const checkDownloadBtn = document.getElementById('checkDownload');
     
-    if (savedClaimed === 'true') {
+    if (savedClaimed === "true") {
+        // Если флаг true — блокируем навсегда
         state.offersClaimed = true;
         checkDownloadBtn.disabled = true;
         checkDownloadBtn.classList.remove('ready');
         checkDownloadBtn.textContent = 'Получено ✓';
     } else if (state.visitedOffers.size === 4) {
+        // Если флага нет, но 4 ссылки посещены — кнопка активна
         checkDownloadBtn.classList.add('ready');
         checkDownloadBtn.textContent = 'Забрать 25 Gold';
+    } else {
+        // По умолчанию — кнопка неактивна
+        checkDownloadBtn.disabled = true;
+        checkDownloadBtn.classList.remove('ready');
+        checkDownloadBtn.textContent = 'Проверить скачивание';
     }
 }
 
@@ -703,18 +711,33 @@ document.addEventListener('click', (e) => {
 const checkDownload=document.getElementById('checkDownload'),homeMsg=document.getElementById('homeError'),offerLinks=document.querySelectorAll('[data-offer]');
 offerLinks.forEach(link=>{link.addEventListener('click',()=>{const offer=link.closest('.offer');const app=offer.dataset.app;state.visitedOffers.add(app);offer.classList.add('visited');if(state.visitedOffers.size===4&&!state.offersClaimed){checkDownload.classList.add('ready');checkDownload.textContent='Забрать 25 Gold'} saveLocalProgress();})});
 
-checkDownload.addEventListener('click',()=>{
-    if(state.offersClaimed){showToast('Бонус уже получен в этой сессии');return}
-    if(state.visitedOffers.size<4){homeMsg.classList.add('show');setTimeout(()=>homeMsg.classList.remove('show'),2000);return}
+checkDownload.addEventListener('click', () => {
+    // Если флаг уже стоит — выходим
+    if (state.offersClaimed) {
+        showToast('Бонус уже получен');
+        return;
+    }
+    // Если посещены не все ссылки — выходим
+    if (state.visitedOffers.size < 4) {
+        homeMsg.classList.add('show');
+        setTimeout(() => homeMsg.classList.remove('show'), 2000);
+        return;
+    }
     
-    setBalance(state.balance+25);
+    // Начисляем Gold
+    setBalance(state.balance + 25);
     playGoldAnim(25);
-    state.offersClaimed=true;
+    
+    // СТАВИМ ФЛАГ TRUE
+    state.offersClaimed = true;
+    
+    // СОХРАНЯЕМ В КУКИ (с флагом!)
     saveLocalProgress();
     
-    checkDownload.disabled=true;
+    // Блокируем кнопку
+    checkDownload.disabled = true;
     checkDownload.classList.remove('ready');
-    checkDownload.textContent='Получено ✓';
+    checkDownload.textContent = 'Получено ✓';
 });
 
 // ==========================================
