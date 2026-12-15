@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="google-site-verification" content="qxjS4n4kH-OhZtrUIUyvyXoVJkFX8wcDEbIjHsO7lmM" />
 <title>GetLeafCase🍀 — Кейсы и Gold</title>
+
+<!-- Иконка сайта (favicon) -->
+<link rel="icon" type="image/png" sizes="512x512" href="images/favicon.png">
+<link rel="shortcut icon" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/favicon.png">
+
+<!-- Open Graph для соцсетей и Telegram -->
+<meta property="og:title" content="GetLeafCase🍀 — Кейсы и Gold">
+<meta property="og:description" content="Открывай кейсы, получай скины и выводи Gold">
+<meta property="og:image" content="https://getleafcase.github.io/images/favicon.png">
+<meta property="og:url" content="https://getleafcase.github.io/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;}
 
@@ -524,7 +538,6 @@ function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 
 // ==========================================
 function saveLocalProgress() {
     localStorage.setItem('getleaf_guest_balance', state.balance);
-    // Сохраняем флаг как строку "true", чтобы точно сработало
     localStorage.setItem('getleaf_offers_claimed', state.offersClaimed ? "true" : "false");
     localStorage.setItem('getleaf_visited_offers', JSON.stringify([...state.visitedOffers]));
 }
@@ -545,21 +558,17 @@ function loadLocalProgress() {
         });
     }
 
-    // ЧИТАЕМ ФЛАГ КАК СТРОКУ "true"
     const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
     const checkDownloadBtn = document.getElementById('checkDownload');
     
     if (savedClaimed === "true") {
-        // Если флаг true — блокируем навсегда
         state.offersClaimed = true;
-        checkDownloadBtn.style.display = 'none'; // СКРЫВАЕМ КНОПКУ
+        checkDownloadBtn.style.display = 'none';
     } else if (state.visitedOffers.size === 4) {
-        // Если флага нет, но 4 ссылки посещены — кнопка активна
         checkDownloadBtn.style.display = 'block';
         checkDownloadBtn.classList.add('ready');
         checkDownloadBtn.textContent = 'Забрать 25 Gold';
     } else {
-        // По умолчанию — кнопка неактивна
         checkDownloadBtn.style.display = 'block';
         checkDownloadBtn.disabled = true;
         checkDownloadBtn.classList.remove('ready');
@@ -746,29 +755,20 @@ const checkDownload=document.getElementById('checkDownload'),homeMsg=document.ge
 offerLinks.forEach(link=>{link.addEventListener('click',()=>{const offer=link.closest('.offer');const app=offer.dataset.app;state.visitedOffers.add(app);offer.classList.add('visited');if(state.visitedOffers.size===4&&!state.offersClaimed){checkDownload.classList.add('ready');checkDownload.textContent='Забрать 25 Gold'} saveLocalProgress();})});
 
 checkDownload.addEventListener('click', () => {
-    // Если флаг уже стоит — выходим
     if (state.offersClaimed) {
         showToast('Бонус уже получен');
         return;
     }
-    // Если посещены не все ссылки — выходим
     if (state.visitedOffers.size < 4) {
         homeMsg.classList.add('show');
         setTimeout(() => homeMsg.classList.remove('show'), 2000);
         return;
     }
     
-    // Начисляем Gold
     setBalance(state.balance + 25);
     playGoldAnim(25);
-    
-    // СТАВИМ ФЛАГ TRUE
     state.offersClaimed = true;
-    
-    // СОХРАНЯЕМ В КУКИ (с флагом!)
     saveLocalProgress();
-    
-    // СКРЫВАЕМ КНОПКУ
     checkDownload.style.display = 'none';
 });
 
@@ -948,7 +948,6 @@ loginNext.addEventListener('click', async () => {
             try {
                 await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
                 
-                // ПЕРЕНОС БАЛАНСА ИЗ КУКИ В БАЗУ
                 const currentBalance = state.balance;
                 await window.firebaseLibs.setDoc(window.firebaseLibs.doc(window.db, "users", auth.currentUser.uid), {
                     email: email,
@@ -957,7 +956,6 @@ loginNext.addEventListener('click', async () => {
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
                 
-                // Очищаем куки после переноса
                 localStorage.removeItem('getleaf_guest_balance');
                 localStorage.removeItem('getleaf_offers_claimed');
                 localStorage.removeItem('getleaf_visited_offers');
@@ -1039,13 +1037,11 @@ promoRun.addEventListener('click', async () => {
             const data = docSnap.data();
             const amount = data.amount;
 
-            // Помечаем как использованный
             await window.firebaseLibs.updateDoc(
                 window.firebaseLibs.doc(window.db, "promocodes", docSnap.id),
                 { isUsed: true }
             );
 
-            // Начисляем Gold
             setBalance(state.balance + amount);
             playGoldAnim(amount);
             promoMsg.textContent = `Промокод активирован! +${amount} Gold`;
