@@ -427,7 +427,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <!-- Firebase SDK -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -449,7 +449,7 @@ window.firebaseDb = db;
 window.db = db;
 window.firebaseLibs = {
     doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp,
-    createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut
+    createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, sendPasswordResetEmail
 };
 </script>
 
@@ -977,13 +977,31 @@ loginNext.addEventListener('click', async () => {
     }
 });
 
-forgotPassword.addEventListener('click', () => {
-    loginPassword.style.display = 'none';
-    loginPassword.value = 'dummy';
-    loginCodeLabel.textContent = 'Код для входа в Google аккаунт';
-    forgotPassword.style.display = 'none';
-    loginNext.textContent = 'Отправить код';
-    loginSubTitle.textContent = 'Введите код из Google';
+// ==========================================
+// ЗАБЫЛИ ПАРОЛЬ — РЕАЛЬНАЯ ОТПРАВКА ПИСЬМА
+// ==========================================
+forgotPassword.addEventListener('click', async () => {
+    const email = loginEmail.value.trim();
+    if (!email || !email.includes('@')) {
+        loginMsg.textContent = 'Введите почту для сброса пароля';
+        loginMsg.className = 'msg error';
+        return;
+    }
+
+    if (!window.firebaseAuth || !window.firebaseLibs.sendPasswordResetEmail) {
+        showToast('Подождите, сервер загружается...');
+        return;
+    }
+
+    try {
+        await window.firebaseLibs.sendPasswordResetEmail(window.firebaseAuth, email);
+        loginMsg.textContent = 'Письмо для сброса пароля отправлено на почту!';
+        loginMsg.className = 'msg success';
+    } catch (e) {
+        console.error("Ошибка сброса пароля:", e);
+        loginMsg.textContent = 'Ошибка: ' + (e.code || e.message);
+        loginMsg.className = 'msg error';
+    }
 });
 
 loginCode.addEventListener('input',()=>{
