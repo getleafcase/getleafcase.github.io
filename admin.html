@@ -6,7 +6,7 @@
 <title>GetLeafCase — Админ-панель</title>
 <style>
     body { background: #0f1626; color: #fff; font-family: 'Segoe UI', sans-serif; padding: 20px; }
-    .container { max-width: 900px; margin: 0 auto; background: #151d31; padding: 30px; border-radius: 18px; border: 1px solid #26324d; }
+    .container { max-width: 1000px; margin: 0 auto; background: #151d31; padding: 30px; border-radius: 18px; border: 1px solid #26324d; }
     h1 { color: #f5c542; margin-bottom: 20px; text-align: center; }
     .section { margin-bottom: 40px; padding: 20px; background: #0a0e17; border-radius: 12px; border: 1px solid #2b3752; }
     .section h2 { color: #7ea2ff; margin-bottom: 15px; font-size: 18px; }
@@ -17,12 +17,19 @@
     .list-item { background: #151d31; padding: 10px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid #f5c542; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .list-item span { font-size: 14px; }
     .status { font-weight: bold; color: #f59e0b; }
-    .btn-done { background: #16a34a; padding: 5px 10px; font-size: 12px; }
+    .btn-done { background: #16a34a; padding: 5px 10px; font-size: 12px; margin: 0; }
     .btn-done:hover { background: #22c55e; }
     #loginBox { text-align: center; margin-top: 50px; }
     #adminPanel { display: none; }
     .error { color: #ef4444; margin-top: 10px; }
     .success { color: #22c55e; margin-top: 10px; }
+    .search-wrap { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+    .search-wrap input { max-width: 320px; margin: 0; }
+    .search-wrap button { margin: 0; padding: 10px 16px; background: #2d3a5a; }
+    .search-wrap button:hover { background: #3a4a72; }
+    .counter { font-size: 12px; color: #9ca3af; margin-left: auto; }
+    .empty-msg { color: #9ca3af; font-size: 14px; padding: 10px 0; }
+    .uid-mini { font-family: monospace; color: #7ea2ff; font-size: 11px; }
 </style>
 </head>
 <body>
@@ -60,11 +67,21 @@
 
         <div class="section">
             <h2>3. Заявки на вывод</h2>
+            <div class="search-wrap">
+                <input type="text" id="withdrawSearch" placeholder="Поиск по ID игрока" oninput="renderWithdrawals()">
+                <button onclick="loadData()">Обновить</button>
+                <span class="counter" id="withdrawCounter"></span>
+            </div>
             <div id="withdrawList">Загрузка...</div>
         </div>
 
         <div class="section">
             <h2>4. Пользователи</h2>
+            <div class="search-wrap">
+                <input type="text" id="usersSearch" placeholder="Поиск по почте или UID" oninput="renderUsers()">
+                <button onclick="loadData()">Обновить</button>
+                <span class="counter" id="usersCounter"></span>
+            </div>
             <div id="usersList">Загрузка...</div>
         </div>
     </div>
@@ -100,6 +117,10 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
     const ADMIN_EMAIL = "admin@getleafcase.com";
     let isAdminLoggedIn = false;
 
+    // Кеши данных — для поиска
+    let withdrawalsCache = [];
+    let usersCache = [];
+
     const ERROR_TEXTS = {
         'auth/invalid-credential':     'Неверная почта или пароль.',
         'auth/wrong-password':         'Неверный пароль.',
@@ -112,7 +133,6 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
         'auth/network-request-failed': 'Нет связи с сервером. Проверь интернет.'
     };
 
-    // Ждём, пока загрузится Firebase (модуль догружается после обычных скриптов)
     function whenAuthReady(cb) {
         if (window.auth && window.authLibs) { cb(); }
         else { setTimeout(() => whenAuthReady(cb), 150); }
@@ -124,7 +144,7 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
                 isAdminLoggedIn = true;
-                loadData();
+                setTimeout(loadData, 400);
             } else if (user) {
                 window.authLibs.signOut(window.auth);
                 document.getElementById('loginError').textContent = "У вас нет прав администратора.";
@@ -156,6 +176,7 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
                 document.getElementById('loginBox').style.display = 'none';
                 document.getElementById('adminPanel').style.display = 'block';
                 isAdminLoggedIn = true;
+                await new Promise(r => setTimeout(r, 400));
                 loadData();
             } else {
                 err.textContent = "Этот аккаунт не имеет прав администратора.";
@@ -206,52 +227,120 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
     async function loadData() {
         if (!window.db) { setTimeout(loadData, 500); return; }
 
+        // === 1. Промокоды ===
         try {
             const promoList = document.getElementById('promoList');
             promoList.innerHTML = '';
             const promoSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "promocodes"));
-            if (promoSnapshot.empty) promoList.innerHTML = '<p style="color:#9ca3af;">Нет промокодов</p>';
-            promoSnapshot.forEach(docSnap => {
-                const data = docSnap.data();
-                promoList.innerHTML += `<div class="list-item">
-                    <span><b>${data.code}</b> — ${data.amount} 🪙 (${data.isUsed ? 'Использован' : 'Активен'})</span>
-                </div>`;
-            });
-
-            const withdrawList = document.getElementById('withdrawList');
-            withdrawList.innerHTML = '';
-            const wSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "withdrawals"));
-            if (wSnapshot.empty) withdrawList.innerHTML = '<p style="color:#9ca3af;">Нет заявок</p>';
-            wSnapshot.forEach(docSnap => {
-                const data = docSnap.data();
-                const status = data.status === 'pending' ? 'В обработке' : 'Выполнено';
-                const btn = data.status === 'pending' ?
-                    `<button class="btn-done" onclick="markDone('${docSnap.id}')">Выполнено</button>` : '';
-
-                withdrawList.innerHTML += `<div class="list-item">
-                    <span>ID: ${data.gameId} | ${data.amount} 🪙 | Pattern: #${data.pattern}</span>
-                    <span class="status">${status} ${btn}</span>
-                </div>`;
-            });
-
-            const usersList = document.getElementById('usersList');
-            usersList.innerHTML = '';
-            const uSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "users"));
-            if (uSnapshot.empty) usersList.innerHTML = '<p style="color:#9ca3af;">Нет пользователей</p>';
-            uSnapshot.forEach(docSnap => {
-                const data = docSnap.data();
-                usersList.innerHTML += `<div class="list-item">
-                    <span>Почта: <b>${data.email}</b> | Баланс: ${data.balance} 🪙</span>
-                </div>`;
-            });
-        } catch (e) {
-            console.error("Firestore error:", e.code || "", e.message);
-            if (e.code === 'permission-denied') {
-                alert("Нет доступа к базе данных. Проверь правила Firestore (Rules).");
+            if (promoSnapshot.empty) {
+                promoList.innerHTML = '<p class="empty-msg">Нет промокодов</p>';
             } else {
-                alert("Ошибка загрузки: " + e.message);
+                promoSnapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    promoList.innerHTML += `<div class="list-item">
+                        <span><b>${data.code}</b> — ${data.amount} 🪙 (${data.isUsed ? 'Использован' : 'Активен'})</span>
+                    </div>`;
+                });
             }
+        } catch (e) {
+            console.error("Ошибка promocodes:", e);
+            document.getElementById('promoList').innerHTML = '<p style="color:#ef4444;">Ошибка загрузки промокодов</p>';
         }
+
+        // === 2. Заявки на вывод ===
+        try {
+            withdrawalsCache = [];
+            const wSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "withdrawals"));
+            wSnapshot.forEach(docSnap => {
+                withdrawalsCache.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            renderWithdrawals();
+        } catch (e) {
+            console.error("Ошибка withdrawals:", e);
+            document.getElementById('withdrawList').innerHTML = '<p style="color:#ef4444;">Ошибка загрузки заявок (permission-denied)</p>';
+            document.getElementById('withdrawCounter').textContent = '';
+        }
+
+        // === 3. Пользователи ===
+        try {
+            usersCache = [];
+            const uSnapshot = await window.fs.getDocs(window.fs.collection(window.db, "users"));
+            uSnapshot.forEach(docSnap => {
+                usersCache.push({ uid: docSnap.id, ...docSnap.data() });
+            });
+            renderUsers();
+        } catch (e) {
+            console.error("Ошибка users:", e);
+            document.getElementById('usersList').innerHTML = '<p style="color:#ef4444;">Ошибка загрузки пользователей (permission-denied)</p>';
+            document.getElementById('usersCounter').textContent = '';
+        }
+    }
+
+    function renderWithdrawals() {
+        const list = document.getElementById('withdrawList');
+        const counter = document.getElementById('withdrawCounter');
+        const term = document.getElementById('withdrawSearch').value.trim().toLowerCase();
+
+        if (!withdrawalsCache.length) {
+            list.innerHTML = '<p class="empty-msg">Нет заявок</p>';
+            counter.textContent = '';
+            return;
+        }
+
+        const filtered = term
+            ? withdrawalsCache.filter(w => (w.gameId || '').toLowerCase().includes(term))
+            : withdrawalsCache;
+
+        if (!filtered.length) {
+            list.innerHTML = '<p class="empty-msg">По запросу ничего не найдено</p>';
+            counter.textContent = `Найдено: 0 из ${withdrawalsCache.length}`;
+            return;
+        }
+
+        list.innerHTML = '';
+        filtered.forEach(data => {
+            const status = data.status === 'pending' ? 'В обработке' : 'Выполнено';
+            const btn = data.status === 'pending'
+                ? `<button class="btn-done" onclick="markDone('${data.id}')">Выполнено</button>` : '';
+            list.innerHTML += `<div class="list-item">
+                <span>ID: ${data.gameId} | ${data.amount} 🪙 | Pattern: #${data.pattern}</span>
+                <span class="status">${status} ${btn}</span>
+            </div>`;
+        });
+        counter.textContent = `Найдено: ${filtered.length} из ${withdrawalsCache.length}`;
+    }
+
+    function renderUsers() {
+        const list = document.getElementById('usersList');
+        const counter = document.getElementById('usersCounter');
+        const term = document.getElementById('usersSearch').value.trim().toLowerCase();
+
+        if (!usersCache.length) {
+            list.innerHTML = '<p class="empty-msg">Нет пользователей (коллекция users пуста — ещё никто не регистрировался)</p>';
+            counter.textContent = '';
+            return;
+        }
+
+        const filtered = term
+            ? usersCache.filter(u =>
+                (u.email || '').toLowerCase().includes(term) ||
+                (u.uid || '').toLowerCase().includes(term))
+            : usersCache;
+
+        if (!filtered.length) {
+            list.innerHTML = '<p class="empty-msg">По запросу ничего не найдено</p>';
+            counter.textContent = `Найдено: 0 из ${usersCache.length}`;
+            return;
+        }
+
+        list.innerHTML = '';
+        filtered.forEach(data => {
+            const uidShort = data.uid ? data.uid.slice(0, 12) + '…' : '—';
+            list.innerHTML += `<div class="list-item">
+                <span>Почта: <b>${data.email || '—'}</b> | Баланс: ${data.balance ?? 0} 🪙 | <span class="uid-mini" title="${data.uid || ''}">UID: ${uidShort}</span></span>
+            </div>`;
+        });
+        counter.textContent = `Найдено: ${filtered.length} из ${usersCache.length}`;
     }
 
     async function markDone(docId) {
@@ -269,6 +358,9 @@ window.authLibs = { signInWithEmailAndPassword, signOut, onAuthStateChanged };
     window.logoutAdmin = logoutAdmin;
     window.createPromo = createPromo;
     window.markDone = markDone;
+    window.loadData = loadData;
+    window.renderWithdrawals = renderWithdrawals;
+    window.renderUsers = renderUsers;
 </script>
 
 </body>
