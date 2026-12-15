@@ -432,6 +432,7 @@ const db = getFirestore(app);
 
 window.firebaseAuth = auth;
 window.firebaseDb = db;
+window.db = db;
 window.firebaseLibs = {
     doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp,
     createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut
