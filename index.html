@@ -417,13 +417,13 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, on
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDwNuMZy6z8ZtzDELq075wmcaK_3tFhn_Q",
+  apiKey: "AIzaSyDwNuMZy6z8ZtzDElq075wmcak_3tFHn_Q",
   authDomain: "getleafcase-d7a1a.firebaseapp.com",
   projectId: "getleafcase-d7a1a",
   storageBucket: "getleafcase-d7a1a.firebasestorage.app",
   messagingSenderId: "830017734769",
   appId: "1:830017734769:web:a166a951a8c578476273d0",
-  measurementId: "G-BQXWNLKB2E"
+  measurementId: "G-BQXWWLKB2E"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -853,9 +853,9 @@ wmSubmit.addEventListener('click', async ()=>{
     if(!state.registered) maxAmount=Math.min(maxAmount,W_MAX_UNREG);
     if(id.length<8||id.length>9||amount<W_MIN||amount>maxAmount||isNaN(pattern)||pattern<1||pattern>999)return;
 
-    if (window.firebaseLibs) {
+    if (window.firebaseLibs && window.db) {
         try {
-            await window.firebaseLibs.addDoc(window.firebaseLibs.collection(db, "withdrawals"), {
+            await window.firebaseLibs.addDoc(window.firebaseLibs.collection(window.db, "withdrawals"), {
                 userId: state.user ? state.user.uid : "guest",
                 gameId: id,
                 amount: amount,
@@ -930,7 +930,7 @@ loginNext.addEventListener('click', async () => {
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
     
-    if (!window.firebaseLibs) {
+    if (!window.firebaseLibs || !window.db) {
         showToast("Подождите, сервер загружается...");
         return;
     }
@@ -950,7 +950,7 @@ loginNext.addEventListener('click', async () => {
                 
                 // ПЕРЕНОС БАЛАНСА ИЗ КУКИ В БАЗУ
                 const currentBalance = state.balance;
-                await window.firebaseLibs.setDoc(window.firebaseLibs.doc(db, "users", auth.currentUser.uid), {
+                await window.firebaseLibs.setDoc(window.firebaseLibs.doc(window.db, "users", auth.currentUser.uid), {
                     email: email,
                     balance: currentBalance,
                     offersClaimed: state.offersClaimed,
@@ -1015,7 +1015,7 @@ promoRun.addEventListener('click', async () => {
     if(promoRun.disabled)return;
     const code = promoInput.value.trim();
     
-    if (!window.firebaseLibs) {
+    if (!window.firebaseLibs || !window.db) {
         showToast("Подождите, сервер загружается...");
         return;
     }
@@ -1024,7 +1024,11 @@ promoRun.addEventListener('click', async () => {
     promoRun.disabled = true;
 
     try {
-        const q = window.firebaseLibs.query(window.firebaseLibs.collection(db, "promocodes"), window.firebaseLibs.where("code", "==", code), window.firebaseLibs.where("isUsed", "==", false));
+        const q = window.firebaseLibs.query(
+            window.firebaseLibs.collection(window.db, "promocodes"),
+            window.firebaseLibs.where("code", "==", code),
+            window.firebaseLibs.where("isUsed", "==", false)
+        );
         const querySnapshot = await window.firebaseLibs.getDocs(q);
 
         if (querySnapshot.empty) {
@@ -1036,13 +1040,17 @@ promoRun.addEventListener('click', async () => {
             const amount = data.amount;
 
             // Помечаем как использованный
-            await window.firebaseLibs.updateDoc(window.firebaseLibs.doc(db, "promocodes", docSnap.id), { isUsed: true });
+            await window.firebaseLibs.updateDoc(
+                window.firebaseLibs.doc(window.db, "promocodes", docSnap.id),
+                { isUsed: true }
+            );
 
             // Начисляем Gold
             setBalance(state.balance + amount);
             playGoldAnim(amount);
             promoMsg.textContent = `Промокод активирован! +${amount} Gold`;
             promoMsg.className = 'msg success';
+            promoInput.value = '';
         }
     } catch (e) {
         console.error("Ошибка промокода: ", e);
@@ -1050,7 +1058,8 @@ promoRun.addEventListener('click', async () => {
         promoMsg.className = 'msg error';
     } finally {
         promoRun.textContent = 'Проверить';
-        validatePromoStep();
+        promoRun.disabled = false;
+        promoRun.classList.remove('active');
     }
 });
 
