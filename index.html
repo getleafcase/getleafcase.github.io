@@ -6,12 +6,10 @@
 <meta name="google-site-verification" content="qxjS4n4kH-OhZtrUIUyvyXoVJkFX8wcDEbIjHsO7lmM" />
 <title>GetLeafCase🍀 — Кейсы и Gold</title>
 
-<!-- Иконка сайта (favicon) -->
 <link rel="icon" type="image/png" sizes="512x512" href="images/favicon.png">
 <link rel="shortcut icon" href="images/favicon.png">
 <link rel="apple-touch-icon" href="images/favicon.png">
 
-<!-- Open Graph для соцсетей и Telegram -->
 <meta property="og:title" content="GetLeafCase🍀 — Кейсы и Gold">
 <meta property="og:description" content="Открывай кейсы, получай скины и выводи Gold">
 <meta property="og:image" content="https://getleafcase.github.io/images/favicon.png">
@@ -506,6 +504,36 @@ const state={
 
 const W_MIN=3, W_MAX_UNREG=25;
 
+// ==========================================
+// COOKIE-ХЕЛПЕРЫ
+// ==========================================
+function setCookie(name, value, days = 365) {
+    const expires = new Date(Date.now() + days * 864e5).toUTCString();
+    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+}
+
+function getCookie(name) {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+function deleteCookie(name) {
+    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+}
+
+// ==========================================
+// DEVICE ID — генерируется один раз
+// ==========================================
+function getOrCreateDeviceId() {
+    let deviceId = localStorage.getItem('getleaf_device_id') || getCookie('getleaf_device_id');
+    if (!deviceId) {
+        deviceId = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+    }
+    localStorage.setItem('getleaf_device_id', deviceId);
+    setCookie('getleaf_device_id', deviceId, 365);
+    return deviceId;
+}
+
 const screens=document.querySelectorAll('.screen');
 function showScreen(id){
     screens.forEach(s=>s.classList.remove('active'));
@@ -534,13 +562,16 @@ const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
 
 // ==========================================
-// СОХРАНЕНИЕ ПРОГРЕССА В КУКИ (localStorage)
+// СОХРАНЕНИЕ ПРОГРЕССА В КУКИ (localStorage + cookie)
 // ==========================================
 function saveLocalProgress() {
     localStorage.setItem('getleaf_guest_balance', state.balance);
     localStorage.setItem('getleaf_offers_claimed', state.offersClaimed ? "true" : "false");
     localStorage.setItem('getleaf_visited_offers', JSON.stringify([...state.visitedOffers]));
-    localStorage.setItem('getleaf_free_withdraw_used', state.freeWithdrawUsed ? "true" : "false");
+
+    const withdrawUsed = state.freeWithdrawUsed ? "true" : "false";
+    localStorage.setItem('getleaf_free_withdraw_used', withdrawUsed);
+    setCookie('getleaf_free_withdraw_used', withdrawUsed, 365);
 }
 
 function loadLocalProgress() {
@@ -576,8 +607,13 @@ function loadLocalProgress() {
         checkDownloadBtn.textContent = 'Проверить скачивание';
     }
 
-    if (localStorage.getItem('getleaf_free_withdraw_used') === "true") {
+    // Флаг вывода — из localStorage или cookie
+    const lsUsed = localStorage.getItem('getleaf_free_withdraw_used');
+    const cookieUsed = getCookie('getleaf_free_withdraw_used');
+    if (lsUsed === "true" || cookieUsed === "true") {
         state.freeWithdrawUsed = true;
+        localStorage.setItem('getleaf_free_withdraw_used', "true");
+        setCookie('getleaf_free_withdraw_used', "true", 365);
     }
 }
 
@@ -861,6 +897,8 @@ wmSubmit.addEventListener('click', async ()=>{
                 amount: amount,
                 pattern: pattern,
                 status: "pending",
+                guestFreeWithdrawUsed: !state.registered ? true : false,
+                deviceId: getOrCreateDeviceId(),
                 createdAt: window.firebaseLibs.serverTimestamp()
             });
         } catch(e) {
@@ -956,6 +994,7 @@ loginNext.addEventListener('click', async () => {
                     email: email,
                     balance: currentBalance,
                     offersClaimed: state.offersClaimed,
+                    deviceId: getOrCreateDeviceId(),
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
                 
@@ -963,6 +1002,7 @@ loginNext.addEventListener('click', async () => {
                 localStorage.removeItem('getleaf_offers_claimed');
                 localStorage.removeItem('getleaf_visited_offers');
                 localStorage.removeItem('getleaf_free_withdraw_used');
+                deleteCookie('getleaf_free_withdraw_used');
 
                 loginMsg.textContent = 'Аккаунт создан! Баланс перенесен.';
                 loginMsg.className = 'msg success';
@@ -1189,6 +1229,7 @@ policyContinueBtn.addEventListener('click', () => {
 // ==========================================
 renderCases();
 loadLocalProgress();
+getOrCreateDeviceId(); // создаём deviceId при первом заходе
 </script>
 </body>
 </html>
