@@ -497,7 +497,7 @@ const state={
     balance:0, registered:false, visitedOffers:new Set(), pendingPromo:null,
     usedPromos:new Set(), selectedCaseId:null,
     selectedCasePrice:0, currentWinItem:null, isSpinning:false,
-    freeWithdrawUsed:false,
+    withdrawStatus: 'false',   // false | none | true
     offersClaimed:false,
     user: null
 };
@@ -522,16 +522,104 @@ function deleteCookie(name) {
 }
 
 // ==========================================
-// DEVICE ID — генерируется один раз
+// ТРЁХЗНАЧНЫЙ ФЛАГ ВЫВОДА (в cookie)
 // ==========================================
-function getOrCreateDeviceId() {
-    let deviceId = localStorage.getItem('getleaf_device_id') || getCookie('getleaf_device_id');
-    if (!deviceId) {
-        deviceId = 'dev_' + Math.random().toString(36).slice(2) + '_' + Date.now().toString(36);
+function getWithdrawStatus() {
+    const v = getCookie('getleaf_withdraw_status');
+    if (v === 'none' || v === 'true' || v === 'false') return v;
+    return 'false';
+}
+
+function setWithdrawStatus(status) {
+    state.withdrawStatus = status;
+    setCookie('getleaf_withdraw_status', status, 365);
+    updateDownloadUI();
+}
+
+// ==========================================
+// 4 ФЛАГА ЗАДАНИЙ (в cookie)
+// ==========================================
+function getOfferFlag(app) {
+    return getCookie('getleaf_offer_' + app) === 'true';
+}
+
+function setOfferFlag(app, val) {
+    setCookie('getleaf_offer_' + app, val ? 'true' : 'false', 365);
+}
+
+function countOfferFlags() {
+    let c = 0;
+    ['black', 'weplay', 'toptop', 'tiktok'].forEach(app => {
+        if (getOfferFlag(app)) c++;
+    });
+    return c;
+}
+
+// ==========================================
+// ОБНОВЛЕНИЕ UI КНОПКИ ЗАБРАТЬ
+// ==========================================
+function updateDownloadUI() {
+    const checkDownloadBtn = document.getElementById('checkDownload');
+    const offers = document.querySelectorAll('.offer');
+
+    // Отмечаем галочки по cookie-флагам
+    offers.forEach(offer => {
+        const app = offer.dataset.app;
+        if (getOfferFlag(app)) {
+            offer.classList.add('visited');
+        } else {
+            offer.classList.remove('visited');
+        }
+    });
+
+    const count = countOfferFlags();
+
+    // Если статус 'true' — всё заблокировано, кнопка тусклая
+    if (state.withdrawStatus === 'true') {
+        checkDownloadBtn.style.display = 'block';
+        checkDownloadBtn.disabled = true;
+        checkDownloadBtn.classList.remove('ready');
+        checkDownloadBtn.textContent = 'Вывод уже использован';
+        checkDownloadBtn.style.opacity = '0.5';
+        return;
     }
-    localStorage.setItem('getleaf_device_id', deviceId);
-    setCookie('getleaf_device_id', deviceId, 365);
-    return deviceId;
+
+    // Если все 4 задания выполнены
+    if (count === 4) {
+        // Если статус ещё 'false' — переводим в 'none'
+        if (state.withdrawStatus === 'false') {
+            setWithdrawStatus('none');
+        }
+        checkDownloadBtn.style.display = 'block';
+        checkDownloadBtn.disabled = false;
+        checkDownloadBtn.classList.add('ready');
+        checkDownloadBtn.textContent = 'Забрать 25 Gold';
+        checkDownloadBtn.style.opacity = '1';
+    } else {
+        checkDownloadBtn.style.display = 'block';
+        checkDownloadBtn.disabled = true;
+        checkDownloadBtn.classList.remove('ready');
+        checkDownloadBtn.textContent = 'Проверить скачивание';
+        checkDownloadBtn.style.opacity = '1';
+    }
+}
+
+// ==========================================
+// СОХРАНЕНИЕ БАЛАНСА
+// ==========================================
+function saveBalance() {
+    localStorage.setItem('getleaf_guest_balance', state.balance);
+    setCookie('getleaf_guest_balance', state.balance, 365);
+}
+
+function loadBalance() {
+    const ls = localStorage.getItem('getleaf_guest_balance');
+    const ck = getCookie('getleaf_guest_balance');
+    const val = ls !== null ? parseInt(ls) : (ck !== null ? parseInt(ck) : 0);
+    if (!isNaN(val)) {
+        state.balance = val;
+        balanceValue.textContent = val;
+    }
 }
 
 const screens=document.querySelectorAll('.screen');
@@ -548,7 +636,7 @@ function showScreen(id){
     }
 }
 const balanceValue=document.getElementById('balanceValue');
-function setBalance(v){state.balance=v;balanceValue.textContent=v;validateWithdraw();saveLocalProgress()}
+function setBalance(v){state.balance=v;balanceValue.textContent=v;validateWithdraw();saveBalance()}
 const toast=document.getElementById('toast');let toastTimer=null;
 function showToast(text, isBlue=false){
     toast.textContent=text;
@@ -560,62 +648,6 @@ function showToast(text, isBlue=false){
 }
 const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
-
-// ==========================================
-// СОХРАНЕНИЕ ПРОГРЕССА В КУКИ (localStorage + cookie)
-// ==========================================
-function saveLocalProgress() {
-    localStorage.setItem('getleaf_guest_balance', state.balance);
-    localStorage.setItem('getleaf_offers_claimed', state.offersClaimed ? "true" : "false");
-    localStorage.setItem('getleaf_visited_offers', JSON.stringify([...state.visitedOffers]));
-
-    const withdrawUsed = state.freeWithdrawUsed ? "true" : "false";
-    localStorage.setItem('getleaf_free_withdraw_used', withdrawUsed);
-    setCookie('getleaf_free_withdraw_used', withdrawUsed, 365);
-}
-
-function loadLocalProgress() {
-    const savedBalance = localStorage.getItem('getleaf_guest_balance');
-    if (savedBalance) setBalance(parseInt(savedBalance));
-
-    const savedVisited = localStorage.getItem('getleaf_visited_offers');
-    if (savedVisited) {
-        const visitedArray = JSON.parse(savedVisited);
-        visitedArray.forEach(app => {
-            state.visitedOffers.add(app);
-            const offer = document.querySelector(`.offer[data-app="${app}"]`);
-            if (offer) {
-                offer.classList.add('visited');
-            }
-        });
-    }
-
-    const savedClaimed = localStorage.getItem('getleaf_offers_claimed');
-    const checkDownloadBtn = document.getElementById('checkDownload');
-    
-    if (savedClaimed === "true") {
-        state.offersClaimed = true;
-        checkDownloadBtn.style.display = 'none';
-    } else if (state.visitedOffers.size === 4) {
-        checkDownloadBtn.style.display = 'block';
-        checkDownloadBtn.classList.add('ready');
-        checkDownloadBtn.textContent = 'Забрать 25 Gold';
-    } else {
-        checkDownloadBtn.style.display = 'block';
-        checkDownloadBtn.disabled = true;
-        checkDownloadBtn.classList.remove('ready');
-        checkDownloadBtn.textContent = 'Проверить скачивание';
-    }
-
-    // Флаг вывода — из localStorage или cookie
-    const lsUsed = localStorage.getItem('getleaf_free_withdraw_used');
-    const cookieUsed = getCookie('getleaf_free_withdraw_used');
-    if (lsUsed === "true" || cookieUsed === "true") {
-        state.freeWithdrawUsed = true;
-        localStorage.setItem('getleaf_free_withdraw_used', "true");
-        setCookie('getleaf_free_withdraw_used', "true", 365);
-    }
-}
 
 // ==========================================
 // ОТРИСОВКА КЕЙСОВ
@@ -785,27 +817,43 @@ document.addEventListener('click', (e) => {
 });
 
 // ==========================================
-// СКАЧИВАНИЯ
+// СКАЧИВАНИЯ — 4 ФЛАГА В COOKIE
 // ==========================================
-const checkDownload=document.getElementById('checkDownload'),homeMsg=document.getElementById('homeError'),offerLinks=document.querySelectorAll('[data-offer]');
-offerLinks.forEach(link=>{link.addEventListener('click',()=>{const offer=link.closest('.offer');const app=offer.dataset.app;state.visitedOffers.add(app);offer.classList.add('visited');if(state.visitedOffers.size===4&&!state.offersClaimed){checkDownload.classList.add('ready');checkDownload.textContent='Забрать 25 Gold'} saveLocalProgress();})});
+const offerLinks = document.querySelectorAll('[data-offer]');
+offerLinks.forEach(link => {
+    link.addEventListener('click', () => {
+        const offer = link.closest('.offer');
+        const app = offer.dataset.app;
+        setOfferFlag(app, true);
+        updateDownloadUI();
+    });
+});
 
-checkDownload.addEventListener('click', () => {
-    if (state.offersClaimed) {
-        showToast('Бонус уже получен');
+document.getElementById('checkDownload').addEventListener('click', () => {
+    const count = countOfferFlags();
+
+    // Не все 4 задания
+    if (count < 4) {
+        document.getElementById('homeError').classList.add('show');
+        setTimeout(() => document.getElementById('homeError').classList.remove('show'), 2000);
         return;
     }
-    if (state.visitedOffers.size < 4) {
-        homeMsg.classList.add('show');
-        setTimeout(() => homeMsg.classList.remove('show'), 2000);
+
+    // Если уже вывод использован — нельзя
+    if (state.withdrawStatus === 'true') {
+        showToast('Вывод уже использован');
         return;
     }
-    
+
+    // Все 4 задания выполнены, статус 'none' — начисляем 25 Gold
     setBalance(state.balance + 25);
     playGoldAnim(25);
-    state.offersClaimed = true;
-    saveLocalProgress();
-    checkDownload.style.display = 'none';
+
+    // Статус 'none' → 'true' (вывод использован)
+    setWithdrawStatus('true');
+    updateDownloadUI();
+
+    showToast('+25 Gold начислено! Первый вывод доступен');
 });
 
 // ==========================================
@@ -827,8 +875,11 @@ wmClose.addEventListener('click',()=>withdrawModal.classList.remove('show'));
 withdrawModal.addEventListener('click',(e)=>{if(e.target===withdrawModal)withdrawModal.classList.remove('show')});
 
 function updateWithdrawLimitUI(){
-    if(!state.registered){
+    if(!state.registered && state.withdrawStatus !== 'true'){
         wmLimitHint.textContent='Без регистрации: от 3 до 25 Gold, один раз';
+        wmAmount.setAttribute('max',W_MAX_UNREG);
+    } else if (state.withdrawStatus === 'true' && !state.registered) {
+        wmLimitHint.textContent='Требуется регистрация';
         wmAmount.setAttribute('max',W_MAX_UNREG);
     } else {
         wmLimitHint.textContent='Минимум 3 Gold, максимум — весь баланс';
@@ -874,7 +925,7 @@ function addWithdrawRow(id, amount, pattern){
 
 wmSubmit.addEventListener('click', async ()=>{
     if(wmSubmit.disabled)return;
-    if(!state.registered && state.freeWithdrawUsed){
+    if(!state.registered && state.withdrawStatus === 'true'){
         withdrawModal.classList.remove('show');
         showToast('Требуется регистрация для следующего вывода');
         resetLogin();
@@ -898,7 +949,6 @@ wmSubmit.addEventListener('click', async ()=>{
                 pattern: pattern,
                 status: "pending",
                 guestFreeWithdrawUsed: !state.registered ? true : false,
-                deviceId: getOrCreateDeviceId(),
                 createdAt: window.firebaseLibs.serverTimestamp()
             });
         } catch(e) {
@@ -908,10 +958,6 @@ wmSubmit.addEventListener('click', async ()=>{
 
     setBalance(state.balance-amount);
     playGoldAnim(-amount);
-    if(!state.registered) {
-        state.freeWithdrawUsed=true;
-        saveLocalProgress();
-    }
 
     addWithdrawRow(id, amount, pattern);
 
@@ -994,15 +1040,12 @@ loginNext.addEventListener('click', async () => {
                     email: email,
                     balance: currentBalance,
                     offersClaimed: state.offersClaimed,
-                    deviceId: getOrCreateDeviceId(),
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
                 
                 localStorage.removeItem('getleaf_guest_balance');
-                localStorage.removeItem('getleaf_offers_claimed');
-                localStorage.removeItem('getleaf_visited_offers');
-                localStorage.removeItem('getleaf_free_withdraw_used');
-                deleteCookie('getleaf_free_withdraw_used');
+                deleteCookie('getleaf_guest_balance');
+                deleteCookie('getleaf_withdraw_status');
 
                 loginMsg.textContent = 'Аккаунт создан! Баланс перенесен.';
                 loginMsg.className = 'msg success';
@@ -1228,8 +1271,9 @@ policyContinueBtn.addEventListener('click', () => {
 // ИНИЦИАЛИЗАЦИЯ
 // ==========================================
 renderCases();
-loadLocalProgress();
-getOrCreateDeviceId(); // создаём deviceId при первом заходе
+state.withdrawStatus = getWithdrawStatus();
+loadBalance();
+updateDownloadUI();
 </script>
 </body>
 </html>
