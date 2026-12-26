@@ -72,7 +72,6 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .case-card.disabled:hover{transform:none;border-color:#26324d;box-shadow:none}
 .case-img-wrap{width:100%;height:180px;border-radius:12px;margin-bottom:12px;overflow:hidden;background:#0f1626;position:relative;display:flex;align-items:center;justify-content:center}
 .case-img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}
-.case-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:13px;background:linear-gradient(135deg,#1e2a4a,#0f1626);z-index:0;padding:8px;text-align:center}
 .case-price{background:#f5c542;color:#1a1a1a;display:inline-block;padding:6px 16px;border-radius:20px;font-weight:800;font-size:16px;margin-bottom:10px}
 .case-name{font-weight:700;font-size:14px;color:#e5e7eb}
 
@@ -125,9 +124,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .roulette-container{width:100%;height:150px;background:#0a0e17;border:2px solid #26324d;border-radius:12px;position:relative;overflow:hidden;box-shadow:inset 0 0 20px rgba(0,0,0,.9)}
 .roulette-center-line{position:absolute;top:0;bottom:0;left:50%;width:4px;background:#f5c542;transform:translateX(-50%);z-index:10;box-shadow:0 0 15px #f5c542}
 .roulette-strip{display:flex;height:100%;position:absolute;left:0;top:0;will-change:transform}
-.roulette-item{width:120px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #26324d;background:#151d31;position:relative}
-.roulette-item img{width:90px;height:65px;object-fit:contain;position:relative;z-index:1}
-.roulette-item .roulette-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:11px;text-align:center;padding:4px;background:linear-gradient(135deg,#1e2a4a,#0f1626);z-index:0}
+.roulette-item{width:120px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #26324d;background:#151d31}
+.roulette-item img{width:90px;height:65px;object-fit:contain}
 .roulette-bottom-bar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:20px;position:relative}
 .btn-chances-circle{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#9ca3af;font-size:18px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
 .btn-chances-circle:hover{background:rgba(255,255,255,.2);color:#fff}
@@ -298,7 +296,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 </div>
 <div id="loginStep2" style="display:none;">
     <div class="field"><label id="loginCodeLabel" for="loginCode">Код подтверждения</label><input type="text" id="loginCode" placeholder="Введите код"></div>
-    <button class="btn-main" id="loginSubmit" disabled>Войти (демо)</button><p class="msg" id="loginMsg"></p>
+    <button class="btn-main" id="loginSubmit" disabled>Войти</button><p class="msg" id="loginMsg"></p>
 </div>
 <button class="back-link" data-back>← На главную</button></div>
 </section>
@@ -322,7 +320,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <section class="screen" id="screen-pay">
 <div class="card"><h2>Оплата промокода</h2><p class="sub">Оплатите покупкой скина</p>
 <div class="skin-card"><div class="skin-name">G22 «Flock»</div><div class="skin-pattern" id="skinPattern">Pattern: —</div><div class="price"><span class="coin">🪙</span><span id="payPrice">0</span> Gold</div></div>
-<button class="btn-main active" id="payConfirm">Оплатить (демо)</button><p class="msg" id="payMsg"></p>
+<button class="btn-main active" id="payConfirm">Оплатить</button><p class="msg" id="payMsg"></p>
 <button class="back-link" data-back>← На главную</button></div>
 </section>
 </main>
@@ -697,18 +695,6 @@ const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
 
 // ==========================================
-// ЗАГЛУШКИ ДЛЯ КАРТИНОК
-// ==========================================
-function placeholderSvg(text, w = 120, h = 80) {
-    const safe = String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
-      <rect width='100%' height='100%' fill='#0f1626'/>
-      <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#6b7280' font-family='Segoe UI, sans-serif' font-size='11'>${safe}</text>
-    </svg>`;
-    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-}
-
-// ==========================================
 // ОТРИСОВКА КЕЙСОВ
 // ==========================================
 function renderCases() {
@@ -721,8 +707,7 @@ function renderCases() {
         card.onclick = () => handleCaseClick(c.id, c.price, c.name);
         card.innerHTML = `
             <div class="case-img-wrap">
-                <div class="case-placeholder">${c.name}</div>
-                <img src="${c.img}" class="case-img" onerror="this.style.display='none'">
+                <img src="${c.img}" class="case-img" onerror="this.style.opacity='0'">
             </div>
             <div class="case-price">${c.price} G</div>
             <div class="case-name">${c.name}</div>
@@ -792,11 +777,6 @@ function getRandomItem(items) {
     return 0;
 }
 
-function rouletteItemHtml(item) {
-    return `<div class="roulette-placeholder">${item.name}</div>
-            <img src="${item.img}" onerror="this.style.display='none'">`;
-}
-
 modalConfirmBtn.addEventListener('click',()=>{
     if(modalConfirmBtn.disabled)return;
     document.getElementById('caseModal').classList.remove('show');
@@ -818,7 +798,7 @@ modalConfirmBtn.addEventListener('click',()=>{
         let item = items[Math.floor(Math.random() * items.length)];
         const el = document.createElement('div');
         el.className = 'roulette-item';
-        el.innerHTML = rouletteItemHtml(item);
+        el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
         rouletteStrip.appendChild(el);
     }
 });
@@ -842,7 +822,7 @@ btnAction.addEventListener('click', () => {
             let item = (i === 40) ? winItem : items[Math.floor(Math.random() * items.length)];
             const el = document.createElement('div');
             el.className = 'roulette-item';
-            el.innerHTML = rouletteItemHtml(item);
+            el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
             rouletteStrip.appendChild(el);
         }
         setTimeout(() => {
@@ -1022,7 +1002,7 @@ wmSubmit.addEventListener('click', async ()=>{
 
     addWithdrawRow(id, amount, pattern);
 
-    wmMsg.textContent=`Выведено ${amount} Gold! ID: ${id}, Pattern: #${pattern} (демо).`;
+    wmMsg.textContent=`Выведено ${amount} Gold! ID: ${id}, Pattern: #${pattern}.`;
     wmMsg.className='wm-msg success';
     updateWithdrawLimitUI();
     wmId.value='';
@@ -1032,7 +1012,7 @@ wmSubmit.addEventListener('click', async ()=>{
     validateWithdraw();
     setTimeout(()=>{
         withdrawModal.classList.remove('show');
-        showToast('Вывод оформлен (демо)');
+        showToast('Вывод оформлен');
     },1500);
 });
 
@@ -1265,7 +1245,7 @@ createSubmit.addEventListener('click',()=>{
     showToast('Ожидайте, мы пришлем скин который вам понадобиться купить', true);
 });
 
-document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg=document.getElementById('payMsg');if(!state.pendingPromo)return;if(state.balance>=state.pendingPromo.amount){setBalance(state.balance-state.pendingPromo.amount);playGoldAnim(-state.pendingPromo.amount);payMsg.textContent=`Промокод «${state.pendingPromo.code}» создан! (демо)`;payMsg.className='msg success';state.pendingPromo=null}else{payMsg.textContent='Недостаточно Gold';payMsg.className='msg error'}});
+document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg=document.getElementById('payMsg');if(!state.pendingPromo)return;if(state.balance>=state.pendingPromo.amount){setBalance(state.balance-state.pendingPromo.amount);playGoldAnim(-state.pendingPromo.amount);payMsg.textContent=`Промокод «${state.pendingPromo.code}» создан!`;payMsg.className='msg success';state.pendingPromo=null}else{payMsg.textContent='Недостаточно Gold';payMsg.className='msg error'}});
 
 // ==========================================
 // НАВИГАЦИЯ
