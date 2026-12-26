@@ -168,6 +168,33 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
+/* ============ АМПЛИТУДНОЕ ЗАТУХАНИЕ РУЛЕТКИ ============
+   Амплитуда задается переменной --settle-amp из JS и зависит
+   от того, насколько полоса не дотянула или перелетела центр:
+   колебания затухают 100% -> 50% -> 25% -> 12.5% */
+@keyframes settleLeft {
+    0%   { transform: translateX(var(--settle-start)); }
+    20%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp))); }
+    40%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp) * 0.5)); }
+    60%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp) * 0.25)); }
+    80%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp) * 0.125)); }
+    100% { transform: translateX(var(--settle-end)); }
+}
+@keyframes settleRight {
+    0%   { transform: translateX(var(--settle-start)); }
+    20%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp))); }
+    40%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp) * 0.5)); }
+    60%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp) * 0.25)); }
+    80%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp) * 0.125)); }
+    100% { transform: translateX(var(--settle-end)); }
+}
+.roulette-strip.settleLeft {
+    animation: settleLeft 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+.roulette-strip.settleRight {
+    animation: settleRight 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
 /* ================= МОБИЛЬНАЯ АДАПТАЦИЯ ================= */
 @media(max-width:820px){
     header{flex-direction:column;align-items:stretch;padding:12px 16px}
@@ -571,7 +598,7 @@ function preloadImage(url) {
 }
 
 // После загрузки страницы тихо скачиваем все картинки кейсов в память.
-// Первые прогреваются кейсы c1 и c2 — они открывают первыми.
+// Первыми прогреваются кейсы c1 и c2 — их открывают чаще всего.
 function preloadAllCases() {
     casesData.forEach(c => (caseItems[c.id] || []).forEach(item => preloadImage(item.img)));
 }
@@ -838,9 +865,9 @@ modalConfirmBtn.addEventListener('click', async () => {
 
     rouletteStrip.style.transition = 'none';
     rouletteStrip.style.transform = 'translateX(0px)';
+    rouletteStrip.classList.remove('settleLeft', 'settleRight');
     rouletteStrip.innerHTML = '';
     // Собираем полосу из 50 ячеек: хватает и на разгон, и на торможение
-    // (выигрышная ячейка ставится на индекс 40 в btnAction)
     for (let i = 0; i < 50; i++) {
         let item = items[Math.floor(Math.random() * items.length)];
         const el = document.createElement('div');
@@ -861,30 +888,67 @@ btnAction.addEventListener('click', () => {
         const winIndex = getRandomItem(items);
         const winItem = items[winIndex];
         state.currentWinItem = winItem;
+        // Выигрышная ячейка каждый раз в случайной дорожке 35–45:
+        // заранее понять, где остановится рулетка, невозможно
+        const winLane = 35 + Math.floor(Math.random() * 11);
         rouletteStrip.style.transition = 'none';
         rouletteStrip.style.transform = 'translateX(0px)';
+        rouletteStrip.classList.remove('settleLeft', 'settleRight');
         // Полоса уже собрана — не пересобираем её, а просто подменяем
         // картинки в существующих ячейках. Все они в кэше памяти,
         // поэтому подмена происходит мгновенно, без лага.
         const cells = rouletteStrip.children;
         for (let i = 0; i < cells.length; i++) {
             const img = cells[i].querySelector('img');
-            img.src = (i === 40) ? winItem.img : items[Math.floor(Math.random() * items.length)].img;
+            img.src = (i === winLane) ? winItem.img : items[Math.floor(Math.random() * items.length)].img;
         }
         void rouletteStrip.offsetWidth;
+
         setTimeout(() => {
             const containerWidth = document.querySelector('.roulette-container').offsetWidth;
-            const itemWidth = window.innerWidth <= 820 ? 90 : 120; 
+            const itemWidth = window.innerWidth <= 820 ? 90 : 120;
             const centerOffset = containerWidth / 2;
-            const targetPosition = (40 * itemWidth) + (itemWidth / 2) - centerOffset;
+
+            // Точный центр ячейки winLane (под центральной линией)
+            const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
+
+            // Точка остановки основной прокрутки: случайное смещение
+            // внутри ячейки (от -30 до +30 px от точного центра).
+            // До самой доводки непонятно, какой скин выпал.
+            const settleStart = exactCenter + (Math.random() * 60 - 30);
+            const settleEnd = exactCenter;
+            const distance = Math.abs(settleStart - settleEnd);
+
+            // Амплитуда затухания пропорциональна промаху: полоса перелетает
+            // центр примерно на треть расстояния и делает затухающие
+            // колебания (100% -> 50% -> 25% -> 12.5%) до точного центра.
+            const amp = Math.max(10, distance * 1.35);
+            const direction = settleStart < settleEnd ? 'settleLeft' : 'settleRight';
+
+            rouletteStrip.style.setProperty('--settle-start', `-${settleStart}px`);
+            rouletteStrip.style.setProperty('--settle-end', `-${settleEnd}px`);
+            rouletteStrip.style.setProperty('--settle-amp', `${amp.toFixed(2)}px`);
+
+            // Основная прокрутка: едем к случайной точке остановки
             rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.1, 0.7, 0.1, 1)';
-            rouletteStrip.style.transform = `translateX(-${targetPosition}px)`;
+            rouletteStrip.style.transform = `translateX(-${settleStart}px)`;
+
             setTimeout(() => {
-                state.isSpinning = false;
-                btnAction.disabled = false;
-                btnAction.textContent = `Продать за ${winItem.price} Gold`;
-                btnAction.style.background = '#3b5bdb';
-                btnAction.style.color = '#fff';
+                // После остановки — амплитудное затухание к точному центру
+                rouletteStrip.style.transition = 'none';
+                rouletteStrip.classList.add(direction);
+                setTimeout(() => {
+                    // ВАЖНО: сначала закрепляем точный центр в inline-стиле
+                    // и только потом снимаем класс, иначе полоса прыгнет
+                    // обратно на случайное смещение (style.transform = settleStart)
+                    rouletteStrip.style.transform = `translateX(-${settleEnd}px)`;
+                    rouletteStrip.classList.remove(direction);
+                    state.isSpinning = false;
+                    btnAction.disabled = false;
+                    btnAction.textContent = `Продать за ${winItem.price} Gold`;
+                    btnAction.style.background = '#3b5bdb';
+                    btnAction.style.color = '#fff';
+                }, 700);
             }, 9000);
         }, 50);
     } else if (!state.isSpinning) {
@@ -1104,7 +1168,7 @@ loginNext.addEventListener('click', async () => {
     if(loginNext.disabled) return;
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
-    
+
     if (!window.firebaseLibs || !window.db) {
         showToast("Подождите, сервер загружается...");
         return;
@@ -1122,7 +1186,7 @@ loginNext.addEventListener('click', async () => {
         if (error.code === 'auth/user-not-found') {
             try {
                 await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
-                
+
                 const currentBalance = state.balance;
                 await window.firebaseLibs.setDoc(window.firebaseLibs.doc(window.db, "users", auth.currentUser.uid), {
                     email: email,
@@ -1130,7 +1194,7 @@ loginNext.addEventListener('click', async () => {
                     offersClaimed: state.offersClaimed,
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
-                
+
                 localStorage.removeItem('getleaf_guest_balance');
                 deleteCookie('getleaf_guest_balance');
                 deleteCookie('getleaf_withdraw_status');
@@ -1205,7 +1269,7 @@ promoInput.addEventListener('input',()=>{
 promoRun.addEventListener('click', async () => {
     if(promoRun.disabled)return;
     const code = promoInput.value.trim();
-    
+
     if (!window.firebaseLibs || !window.db) {
         showToast("Подождите, сервер загружается...");
         return;
@@ -1262,7 +1326,7 @@ genBtn.addEventListener('click', () => {
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const digits = '0123456789';
     let timeSeed = Date.now();
-    let digitCount = Math.floor(Math.random() * 4); 
+    let digitCount = Math.floor(Math.random() * 4);
     let digitPositions = new Set();
     while(digitPositions.size < digitCount) {
         digitPositions.add(Math.floor((timeSeed + Math.random() * 1000) % 12));
@@ -1286,7 +1350,7 @@ createSubmit.addEventListener('click',()=>{
     if(!amount||amount<=0){createMsg.textContent='Укажите количество Gold';createMsg.className='msg error';return}
     if(code.length !== 12){createMsg.textContent='Сгенерируйте название (12 символов)';createMsg.className='msg error';return}
     if(!state.registered){showScreen('screen-home');showToast('Вы не зарегистрированы');return}
-    
+
     state.pendingPromo={amount,code,emailConfirm:emailConfirm.checked};
     showScreen('screen-home');
     showToast('Ожидайте, мы пришлем скин который вам понадобиться купить', true);
