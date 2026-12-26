@@ -839,7 +839,9 @@ modalConfirmBtn.addEventListener('click', async () => {
     rouletteStrip.style.transition = 'none';
     rouletteStrip.style.transform = 'translateX(0px)';
     rouletteStrip.innerHTML = '';
-    for (let i = 0; i < 20; i++) {
+    // Собираем полосу из 50 ячеек: хватает и на разгон, и на торможение
+    // (выигрышная ячейка ставится на индекс 40 в btnAction)
+    for (let i = 0; i < 50; i++) {
         let item = items[Math.floor(Math.random() * items.length)];
         const el = document.createElement('div');
         el.className = 'roulette-item';
