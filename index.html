@@ -169,9 +169,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
 /* ============ АМПЛИТУДНОЕ ЗАТУХАНИЕ РУЛЕТКИ ============
-   Амплитуда задается переменной --settle-amp из JS и зависит
-   от того, насколько полоса не дотянула или перелетела центр:
-   колебания затухают 100% -> 50% -> 25% -> 12.5% */
+   4 фазы: 100% -> 50% -> 25% -> 12.5%, длительность 0.9s
+   Амплитуда задается переменной --settle-amp из JS */
 @keyframes settleLeft {
     0%   { transform: translateX(var(--settle-start)); }
     20%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp))); }
@@ -189,10 +188,10 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     100% { transform: translateX(var(--settle-end)); }
 }
 .roulette-strip.settleLeft {
-    animation: settleLeft 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    animation: settleLeft 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
 }
 .roulette-strip.settleRight {
-    animation: settleRight 0.7s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    animation: settleRight 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
 }
 
 /* ================= МОБИЛЬНАЯ АДАПТАЦИЯ ================= */
@@ -597,8 +596,6 @@ function preloadImage(url) {
     return entry;
 }
 
-// После загрузки страницы тихо скачиваем все картинки кейсов в память.
-// Первыми прогреваются кейсы c1 и c2 — их открывают чаще всего.
 function preloadAllCases() {
     casesData.forEach(c => (caseItems[c.id] || []).forEach(item => preloadImage(item.img)));
 }
@@ -795,7 +792,6 @@ function handleCaseClick(id, price, name) {
     modalConfirmBtn.textContent = 'Вы не подтвердили';
     document.getElementById('caseModal').classList.add('show');
 
-    // Догреваем картинки выбранного кейса, если фоновая загрузка до них еще не дошла
     (caseItems[id] || []).forEach(item => preloadImage(item.img));
 }
 
@@ -833,8 +829,6 @@ function getRandomItem(items) {
     return 0;
 }
 
-// Открываем рулетку сразу, а кнопка "Открыть" активируется,
-// когда картинки кейса реально скачаны и декодированы (максимум 4 сек ожидания)
 modalConfirmBtn.addEventListener('click', async () => {
     if (modalConfirmBtn.disabled) return;
     document.getElementById('caseModal').classList.remove('show');
@@ -867,7 +861,6 @@ modalConfirmBtn.addEventListener('click', async () => {
     rouletteStrip.style.transform = 'translateX(0px)';
     rouletteStrip.classList.remove('settleLeft', 'settleRight');
     rouletteStrip.innerHTML = '';
-    // Собираем полосу из 50 ячеек: хватает и на разгон, и на торможение
     for (let i = 0; i < 50; i++) {
         let item = items[Math.floor(Math.random() * items.length)];
         const el = document.createElement('div');
@@ -894,9 +887,6 @@ btnAction.addEventListener('click', () => {
         rouletteStrip.style.transition = 'none';
         rouletteStrip.style.transform = 'translateX(0px)';
         rouletteStrip.classList.remove('settleLeft', 'settleRight');
-        // Полоса уже собрана — не пересобираем её, а просто подменяем
-        // картинки в существующих ячейках. Все они в кэше памяти,
-        // поэтому подмена происходит мгновенно, без лага.
         const cells = rouletteStrip.children;
         for (let i = 0; i < cells.length; i++) {
             const img = cells[i].querySelector('img');
@@ -909,27 +899,25 @@ btnAction.addEventListener('click', () => {
             const itemWidth = window.innerWidth <= 820 ? 90 : 120;
             const centerOffset = containerWidth / 2;
 
-            // Точный центр ячейки winLane (под центральной линией)
+            // Точный центр ячейки winLane
             const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
 
             // Точка остановки основной прокрутки: случайное смещение
-            // внутри ячейки (от -30 до +30 px от точного центра).
-            // До самой доводки непонятно, какой скин выпал.
-            const settleStart = exactCenter + (Math.random() * 60 - 30);
+            // внутри ячейки (±45 px от точного центра). Полоса может встать
+            // почти между двумя скинами — исход не виден до самой доводки.
+            const settleStart = exactCenter + (Math.random() * 90 - 45);
             const settleEnd = exactCenter;
             const distance = Math.abs(settleStart - settleEnd);
 
-            // Амплитуда затухания пропорциональна промаху: полоса перелетает
-            // центр примерно на треть расстояния и делает затухающие
-            // колебания (100% -> 50% -> 25% -> 12.5%) до точного центра.
-            const amp = Math.max(10, distance * 1.35);
+            // Амплитуда затухания: 1.2× от промаха, минимум 12 px.
+            // Затухание: 100% -> 50% -> 25% -> 12.5% (4 фазы)
+            const amp = Math.max(12, distance * 1.2);
             const direction = settleStart < settleEnd ? 'settleLeft' : 'settleRight';
 
             rouletteStrip.style.setProperty('--settle-start', `-${settleStart}px`);
             rouletteStrip.style.setProperty('--settle-end', `-${settleEnd}px`);
             rouletteStrip.style.setProperty('--settle-amp', `${amp.toFixed(2)}px`);
 
-            // Основная прокрутка: едем к случайной точке остановки
             rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.1, 0.7, 0.1, 1)';
             rouletteStrip.style.transform = `translateX(-${settleStart}px)`;
 
@@ -938,9 +926,7 @@ btnAction.addEventListener('click', () => {
                 rouletteStrip.style.transition = 'none';
                 rouletteStrip.classList.add(direction);
                 setTimeout(() => {
-                    // ВАЖНО: сначала закрепляем точный центр в inline-стиле
-                    // и только потом снимаем класс, иначе полоса прыгнет
-                    // обратно на случайное смещение (style.transform = settleStart)
+                    // Сначала фиксируем центр в inline-стиле, потом снимаем класс
                     rouletteStrip.style.transform = `translateX(-${settleEnd}px)`;
                     rouletteStrip.classList.remove(direction);
                     state.isSpinning = false;
@@ -948,7 +934,7 @@ btnAction.addEventListener('click', () => {
                     btnAction.textContent = `Продать за ${winItem.price} Gold`;
                     btnAction.style.background = '#3b5bdb';
                     btnAction.style.color = '#fff';
-                }, 700);
+                }, 900);
             }, 9000);
         }, 50);
     } else if (!state.isSpinning) {
