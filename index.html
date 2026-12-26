@@ -168,13 +168,13 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
-/* ============ ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ (плавное) ============ */
+/* ============ ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ (плавное, без телепортов) ============ */
 @keyframes idleScroll {
     from { transform: translateX(0px); }
     to   { transform: translateX(calc(var(--idle-distance, 3600px) * -1)); }
 }
 .roulette-strip.idle {
-    animation: idleScroll var(--idle-duration, 90s) linear infinite;
+    animation: idleScroll var(--idle-duration, 90s) linear infinite alternate;
 }
 
 /* ================= МОБИЛЬНАЯ АДАПТАЦИЯ ================= */
@@ -500,7 +500,6 @@ const caseItems = {
         { id: 11, name: 'BOOM (AWM)', img: 'images/skins2/skin11.jpg', price: 130, weight: 2.0, rarity: 'arcane' },
         { id: 12, name: 'Samurai (P90)', img: 'images/skins2/skin12.jpg', price: 140, weight: 1.0, rarity: 'arcane' }
     ],
-
     c3: [
         { id: 1, name: 'Joker Card', img: 'c3c6/skin1.jpg', price: 30, weight: 15, rarity: 'rare' },
         { id: 2, name: 'Purple Smoke', img: 'c3c6/skin2.jpg', price: 35, weight: 15, rarity: 'rare' },
@@ -776,6 +775,7 @@ function handleCaseClick(id, price, name) {
     modalConfirmBtn.textContent = 'Вы не подтвердили';
     document.getElementById('caseModal').classList.add('show');
 
+    // Догреваем картинки выбранного кейса, если фоновая загрузка до них еще не дошла
     (caseItems[id] || []).forEach(item => preloadImage(item.img));
 }
 
@@ -819,11 +819,11 @@ function getRandomItem(items) {
 function startIdleScroll() {
     const itemWidth = window.innerWidth <= 820 ? 100 : 130;
     const idleDistance = itemWidth * 30;
-    const idleDuration = 3 * 30; // 90 сек (1 скин = 3 сек)
+    const idleDuration = 3 * 30; // 90 сек на проход (1 скин = 3 сек)
     rouletteStrip.style.setProperty('--idle-distance', `${idleDistance}px`);
     rouletteStrip.style.setProperty('--idle-duration', `${idleDuration}s`);
     rouletteStrip.style.transition = 'none';
-    rouletteStrip.classList.remove('settling');
+    rouletteStrip.style.transform = 'translateX(0px)';
     rouletteStrip.classList.add('idle');
     state.idleActive = true;
     void rouletteStrip.offsetWidth;
@@ -831,6 +831,7 @@ function startIdleScroll() {
 
 function stopIdleScroll() {
     if (!rouletteStrip.classList.contains('idle')) return;
+    // Фиксируем текущую позицию ленты в inline-стиле — с неё начнется спин
     const currentTransform = getComputedStyle(rouletteStrip).transform;
     rouletteStrip.classList.remove('idle');
     rouletteStrip.style.transition = 'none';
@@ -838,33 +839,50 @@ function stopIdleScroll() {
     state.idleActive = false;
 }
 
-// Плавная доводка в центр без маятника:
-// скорость пропорциональна расстоянию, после первого шага делится на 2
+// ==========================================
+// ЧТЕНИЕ ТЕКУЩЕЙ ПОЗИЦИИ ЛЕНТЫ (px, положительное число)
+// ==========================================
+function getCurrentOffset() {
+    const t = getComputedStyle(rouletteStrip).transform;
+    if (!t || t === 'none') return 0;
+    if (t.indexOf('matrix') === 0) {
+        const parts = t.slice(t.indexOf('(') + 1, t.lastIndexOf(')')).split(',');
+        return -parseFloat(parts[4]);
+    }
+    return 0;
+}
+
+// ==========================================
+// ДОБАВЛЕНИЕ ЯЧЕЕК В КОНЕЦ ЛЕНТЫ (без пересборки и телепортов)
+// ==========================================
+function ensureStripLength(n) {
+    const items = caseItems[state.selectedCaseId] || [];
+    while (rouletteStrip.children.length < n) {
+        const item = items[Math.floor(Math.random() * items.length)];
+        const el = document.createElement('div');
+        el.className = 'roulette-item';
+        el.innerHTML = `<img src="${item.img}" loading="eager" decoding="async">`;
+        rouletteStrip.appendChild(el);
+    }
+}
+
+// ==========================================
+// ПЛАВНАЯ ДОВОДКА В ЦЕНТР: ОДИН НЕПРЕРЫВНЫЙ ПЕРЕХОД
+// (без ступенек — именно поэтому больше нет дёрганья)
+// Возвращает длительность доводки в секундах
+// ==========================================
 function settleToCenter(stopPos, centerPos) {
-    const distance = centerPos - stopPos;
-    const absDist = Math.abs(distance);
+    const absDist = Math.abs(centerPos - stopPos);
 
     if (absDist < 0.5) {
         rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
-        return;
+        return 0;
     }
 
-    const firstStep = Math.min(0.75, Math.max(0.15, absDist / 380));
-    const secondStep = firstStep / 2;
-    const thirdStep = secondStep / 2;
-
-    rouletteStrip.style.transition = `transform ${firstStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
-    rouletteStrip.style.transform = `translateX(-${stopPos + distance * 0.5}px)`;
-
-    setTimeout(() => {
-        rouletteStrip.style.transition = `transform ${secondStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
-        rouletteStrip.style.transform = `translateX(-${stopPos + distance * 0.75}px)`;
-
-        setTimeout(() => {
-            rouletteStrip.style.transition = `transform ${thirdStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
-            rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
-        }, secondStep * 1000);
-    }, firstStep * 1000);
+    const dur = Math.min(0.7, Math.max(0.3, 0.3 + absDist / 300));
+    rouletteStrip.style.transition = `transform ${dur}s cubic-bezier(0.1, 0.7, 0.3, 1)`;
+    rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
+    return dur;
 }
 
 modalConfirmBtn.addEventListener('click', async () => {
@@ -895,9 +913,9 @@ modalConfirmBtn.addEventListener('click', async () => {
     btnAction.style.background = '#3b5bdb';
     btnAction.style.color = '#fff';
 
+    rouletteStrip.classList.remove('idle');
     rouletteStrip.style.transition = 'none';
     rouletteStrip.style.transform = 'translateX(0px)';
-    rouletteStrip.classList.remove('settling', 'idle');
     rouletteStrip.innerHTML = '';
     for (let i = 0; i < 50; i++) {
         let item = items[Math.floor(Math.random() * items.length)];
@@ -918,44 +936,58 @@ btnAction.addEventListener('click', () => {
         btnAction.style.background = '#3a4560';
         btnAction.style.color = '#8b98b5';
         btnAction.textContent = 'Крутится...';
+
         const items = caseItems[state.selectedCaseId];
         const winIndex = getRandomItem(items);
         const winItem = items[winIndex];
         state.currentWinItem = winItem;
-        const winLane = 35 + Math.floor(Math.random() * 11);
-        rouletteStrip.style.transition = 'none';
-        rouletteStrip.style.transform = 'translateX(0px)';
-        rouletteStrip.classList.remove('settling');
+
+        const containerWidth = document.querySelector('.roulette-container').offsetWidth;
+        const itemWidth = window.innerWidth <= 820 ? 100 : 130;
+        const centerOffset = containerWidth / 2;
+
+        // Спин стартует С ТЕКУЩЕЙ ПОЗИЦИИ ленты — без телепорта в начало
+        const pCurrent = getCurrentOffset();
+
+        // Цель впереди по ходу движения: 3600–5000 px от текущего места
+        const travel = 3600 + Math.random() * 1400;
+        let winLane = Math.ceil((pCurrent + travel + centerOffset - itemWidth / 2) / itemWidth);
+        if (winLane < 40) winLane = 40;
+
+        // Дописываем ячейки в конец, если запаса не хватает
+        ensureStripLength(winLane + 8);
+
+        // Точный центр выигрышной ячейки под центральной линией
+        const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
+
+        // Точка остановки основной прокрутки: случайное смещение внутри
+        // ячейки (±30% ширины) — до доводки выпавший скин не угадать
+        const settleStart = exactCenter + (Math.random() * 0.6 - 0.3) * itemWidth;
+        const settleEnd = exactCenter;
+
+        // Подмена картинок: выигрышный скин — в дорожку winLane
         const cells = rouletteStrip.children;
         for (let i = 0; i < cells.length; i++) {
             const img = cells[i].querySelector('img');
             img.src = (i === winLane) ? winItem.img : items[Math.floor(Math.random() * items.length)].img;
         }
+
         void rouletteStrip.offsetWidth;
 
+        // Основная прокрутка: резкий разгон и плавное торможение
+        rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.05, 0.95, 0.1, 1)';
+        rouletteStrip.style.transform = `translateX(-${settleStart}px)`;
+
         setTimeout(() => {
-            const containerWidth = document.querySelector('.roulette-container').offsetWidth;
-            const itemWidth = window.innerWidth <= 820 ? 100 : 130;
-            const centerOffset = containerWidth / 2;
-
-            const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
-            const settleStart = exactCenter + (Math.random() * 90 - 45);
-            const settleEnd = exactCenter;
-
-            rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.1, 0.7, 0.1, 1)';
-            rouletteStrip.style.transform = `translateX(-${settleStart}px)`;
-
+            const settleDur = settleToCenter(settleStart, settleEnd);
             setTimeout(() => {
-                settleToCenter(settleStart, settleEnd);
-                setTimeout(() => {
-                    state.isSpinning = false;
-                    btnAction.disabled = false;
-                    btnAction.textContent = `Продать за ${winItem.price} Gold`;
-                    btnAction.style.background = '#3b5bdb';
-                    btnAction.style.color = '#fff';
-                }, 800);
-            }, 9000);
-        }, 50);
+                state.isSpinning = false;
+                btnAction.disabled = false;
+                btnAction.textContent = `Продать за ${winItem.price} Gold`;
+                btnAction.style.background = '#3b5bdb';
+                btnAction.style.color = '#fff';
+            }, (settleDur * 1000) + 100);
+        }, 9000);
     } else if (!state.isSpinning) {
         if (state.currentWinItem) {
             setBalance(state.balance + state.currentWinItem.price);
