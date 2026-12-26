@@ -117,16 +117,16 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .wm-row .row-pattern{color:#9ca3af;font-size:12px;font-family:monospace;white-space:nowrap}
 .wm-row .row-status{font-size:11px;font-weight:700;color:#f59e0b;white-space:nowrap;margin-left:auto}
 
-/* РУЛЕТКА */
-.roulette-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);backdrop-filter:blur(5px);z-index:4000;display:none;align-items:center;justify-content:center;padding-bottom:5vh;padding:16px}
+/* РУЛЕТКА — как в CS: без зазоров, вытянутая */
+.roulette-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);backdrop-filter:blur(5px);z-index:4000;display:none;align-items:center;justify-content:center;padding:16px}
 .roulette-overlay.show{display:flex}
-.roulette-box{background:#151d31;border:1px solid #26324d;border-radius:24px;padding:30px;width:50%;min-width:320px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center}
-.roulette-container{width:100%;height:150px;background:#0a0e17;border:2px solid #26324d;border-radius:12px;position:relative;overflow:hidden;box-shadow:inset 0 0 20px rgba(0,0,0,.9)}
+.roulette-box{background:#151d31;border:1px solid #26324d;border-radius:20px;padding:24px 24px 12px 24px;width:60%;min-width:340px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center}
+.roulette-container{width:100%;height:170px;background:#0a0e17;border:none;border-radius:0;position:relative;overflow:hidden;box-shadow:none;padding:0}
 .roulette-center-line{position:absolute;top:0;bottom:0;left:50%;width:4px;background:#f5c542;transform:translateX(-50%);z-index:10;box-shadow:0 0 15px #f5c542}
 .roulette-strip{display:flex;height:100%;position:absolute;left:0;top:0;will-change:transform}
-.roulette-item{width:120px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #26324d;background:#151d31}
-.roulette-item img{width:90px;height:65px;object-fit:contain}
-.roulette-bottom-bar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:20px;position:relative}
+.roulette-item{width:130px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:none;background:#151d31;overflow:hidden}
+.roulette-item img{width:100%;height:100%;object-fit:contain;padding:4px}
+.roulette-bottom-bar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:12px;position:relative}
 .btn-chances-circle{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#9ca3af;font-size:18px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
 .btn-chances-circle:hover{background:rgba(255,255,255,.2);color:#fff}
 .btn-close-roulette{padding:12px 40px;font-size:16px;font-weight:700;border:none;border-radius:10px;background:#3b5bdb;color:#fff;cursor:pointer;transition:.2s}
@@ -168,9 +168,13 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
-/* Плавная доводка в центр */
-.roulette-strip.settling {
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+/* ============ ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ (плавное) ============ */
+@keyframes idleScroll {
+    from { transform: translateX(0px); }
+    to   { transform: translateX(calc(var(--idle-distance, 3600px) * -1)); }
+}
+.roulette-strip.idle {
+    animation: idleScroll var(--idle-duration, 90s) linear infinite;
 }
 
 /* ================= МОБИЛЬНАЯ АДАПТАЦИЯ ================= */
@@ -185,10 +189,10 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .cases-grid{grid-template-columns:repeat(2,1fr);gap:12px}
     .case-img-wrap{height:140px}
     .offer{width:calc(50% - 10px);padding:16px;gap:12px}
-    .roulette-box{width:90%;padding:20px;min-width:0}
-    .roulette-container{height:120px}
-    .roulette-item{width:90px}
-    .roulette-item img{width:70px;height:50px}
+    .roulette-box{width:95%;padding:16px 16px 8px 16px;min-width:0}
+    .roulette-container{height:130px}
+    .roulette-item{width:100px}
+    .roulette-item img{width:100%;height:100%}
     .btn-close-roulette{padding:12px 24px;min-height:48px}
     .card{padding:24px 18px}
     .hero-sub{margin-bottom:28px}
@@ -554,7 +558,7 @@ const state={
     withdrawStatus: 'false',
     offersClaimed:false,
     user: null,
-    idleInterval: null
+    idleActive: false
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
@@ -809,6 +813,31 @@ function getRandomItem(items) {
     return 0;
 }
 
+// ==========================================
+// ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ ЛЕНТЫ (CSS-анимация, плавно)
+// ==========================================
+function startIdleScroll() {
+    const itemWidth = window.innerWidth <= 820 ? 100 : 130;
+    const idleDistance = itemWidth * 30;
+    const idleDuration = 3 * 30; // 90 сек (1 скин = 3 сек)
+    rouletteStrip.style.setProperty('--idle-distance', `${idleDistance}px`);
+    rouletteStrip.style.setProperty('--idle-duration', `${idleDuration}s`);
+    rouletteStrip.style.transition = 'none';
+    rouletteStrip.classList.remove('settling');
+    rouletteStrip.classList.add('idle');
+    state.idleActive = true;
+    void rouletteStrip.offsetWidth;
+}
+
+function stopIdleScroll() {
+    if (!rouletteStrip.classList.contains('idle')) return;
+    const currentTransform = getComputedStyle(rouletteStrip).transform;
+    rouletteStrip.classList.remove('idle');
+    rouletteStrip.style.transition = 'none';
+    rouletteStrip.style.transform = currentTransform;
+    state.idleActive = false;
+}
+
 // Плавная доводка в центр без маятника:
 // скорость пропорциональна расстоянию, после первого шага делится на 2
 function settleToCenter(stopPos, centerPos) {
@@ -824,54 +853,18 @@ function settleToCenter(stopPos, centerPos) {
     const secondStep = firstStep / 2;
     const thirdStep = secondStep / 2;
 
-    // 1) быстрый первый шаг — ~50% пути
     rouletteStrip.style.transition = `transform ${firstStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
     rouletteStrip.style.transform = `translateX(-${stopPos + distance * 0.5}px)`;
 
-    // 2) скорость / 2 — ~25%
     setTimeout(() => {
         rouletteStrip.style.transition = `transform ${secondStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
         rouletteStrip.style.transform = `translateX(-${stopPos + distance * 0.75}px)`;
 
-        // 3) ещё / 2 — доезжаем остаток до центра
         setTimeout(() => {
             rouletteStrip.style.transition = `transform ${thirdStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
             rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
         }, secondStep * 1000);
     }, firstStep * 1000);
-}
-
-// ==========================================
-// ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ ЛЕНТЫ (до нажатия «Открыть»)
-// 1 скин проходит через центр за 3 секунды
-// ==========================================
-function startIdleScroll() {
-    stopIdleScroll();
-    const itemWidth = window.innerWidth <= 820 ? 90 : 120;
-    const speed = itemWidth / 3; // px/сек — 1 скин за 3 сек
-    let offset = 0;
-    let lastTime = performance.now();
-
-    function tick(now) {
-        const dt = (now - lastTime) / 1000;
-        lastTime = now;
-        offset += speed * dt;
-        // когда лента уходит на 20 ячеек — перескакиваем назад (для бесконечности)
-        if (offset >= itemWidth * 20) {
-            offset -= itemWidth * 20;
-        }
-        rouletteStrip.style.transition = 'none';
-        rouletteStrip.style.transform = `translateX(-${offset}px)`;
-        state.idleInterval = requestAnimationFrame(tick);
-    }
-    state.idleInterval = requestAnimationFrame(tick);
-}
-
-function stopIdleScroll() {
-    if (state.idleInterval) {
-        cancelAnimationFrame(state.idleInterval);
-        state.idleInterval = null;
-    }
 }
 
 modalConfirmBtn.addEventListener('click', async () => {
@@ -904,7 +897,7 @@ modalConfirmBtn.addEventListener('click', async () => {
 
     rouletteStrip.style.transition = 'none';
     rouletteStrip.style.transform = 'translateX(0px)';
-    rouletteStrip.classList.remove('settling');
+    rouletteStrip.classList.remove('settling', 'idle');
     rouletteStrip.innerHTML = '';
     for (let i = 0; i < 50; i++) {
         let item = items[Math.floor(Math.random() * items.length)];
@@ -914,7 +907,6 @@ modalConfirmBtn.addEventListener('click', async () => {
         rouletteStrip.appendChild(el);
     }
 
-    // Запускаем предварительное движение ленты
     startIdleScroll();
 });
 
@@ -943,7 +935,7 @@ btnAction.addEventListener('click', () => {
 
         setTimeout(() => {
             const containerWidth = document.querySelector('.roulette-container').offsetWidth;
-            const itemWidth = window.innerWidth <= 820 ? 90 : 120;
+            const itemWidth = window.innerWidth <= 820 ? 100 : 130;
             const centerOffset = containerWidth / 2;
 
             const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
