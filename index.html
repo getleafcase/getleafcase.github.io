@@ -72,6 +72,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .case-card.disabled:hover{transform:none;border-color:#26324d;box-shadow:none}
 .case-img-wrap{width:100%;height:180px;border-radius:12px;margin-bottom:12px;overflow:hidden;background:#0f1626;position:relative;display:flex;align-items:center;justify-content:center}
 .case-img{width:100%;height:100%;object-fit:cover;position:relative;z-index:1}
+.case-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:13px;background:linear-gradient(135deg,#1e2a4a,#0f1626);z-index:0;padding:8px;text-align:center}
 .case-price{background:#f5c542;color:#1a1a1a;display:inline-block;padding:6px 16px;border-radius:20px;font-weight:800;font-size:16px;margin-bottom:10px}
 .case-name{font-weight:700;font-size:14px;color:#e5e7eb}
 
@@ -124,8 +125,9 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .roulette-container{width:100%;height:150px;background:#0a0e17;border:2px solid #26324d;border-radius:12px;position:relative;overflow:hidden;box-shadow:inset 0 0 20px rgba(0,0,0,.9)}
 .roulette-center-line{position:absolute;top:0;bottom:0;left:50%;width:4px;background:#f5c542;transform:translateX(-50%);z-index:10;box-shadow:0 0 15px #f5c542}
 .roulette-strip{display:flex;height:100%;position:absolute;left:0;top:0;will-change:transform}
-.roulette-item{width:120px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #26324d;background:#151d31}
-.roulette-item img{width:90px;height:65px;object-fit:contain}
+.roulette-item{width:120px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #26324d;background:#151d31;position:relative}
+.roulette-item img{width:90px;height:65px;object-fit:contain;position:relative;z-index:1}
+.roulette-item .roulette-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:11px;text-align:center;padding:4px;background:linear-gradient(135deg,#1e2a4a,#0f1626);z-index:0}
 .roulette-bottom-bar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:20px;position:relative}
 .btn-chances-circle{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#9ca3af;font-size:18px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
 .btn-chances-circle:hover{background:rgba(255,255,255,.2);color:#fff}
@@ -493,52 +495,52 @@ const caseItems = {
     ],
 
     c3: [
-        { id: 1, name: 'Joker Card', img: 'images/skins3/skin1.jpg', price: 130, weight: 10, rarity: 'rare' },
-        { id: 2, name: 'Purple Smoke', img: 'images/skins3/skin2.jpg', price: 140, weight: 10, rarity: 'rare' },
-        { id: 3, name: 'Clown Mask', img: 'images/skins3/skin3.jpg', price: 150, weight: 10, rarity: 'rare' },
-        { id: 4, name: 'Wild Card', img: 'images/skins3/skin4.jpg', price: 160, weight: 10, rarity: 'rare' },
-        { id: 5, name: 'Neon Jester', img: 'images/skins3/skin5.jpg', price: 175, weight: 8, rarity: 'epic' },
-        { id: 6, name: 'Golden Deck', img: 'images/skins3/skin6.jpg', price: 190, weight: 8, rarity: 'epic' },
-        { id: 7, name: "Joker's Grin", img: 'images/skins3/skin7.jpg', price: 210, weight: 8, rarity: 'epic' },
-        { id: 8, name: 'Chaos Card', img: 'images/skins3/skin8.jpg', price: 250, weight: 5, rarity: 'legendary' },
-        { id: 9, name: 'Dark Joker', img: 'images/skins3/skin9.jpg', price: 290, weight: 5, rarity: 'legendary' },
-        { id: 10, name: 'King of Jokers', img: 'images/skins3/skin10.jpg', price: 600, weight: 1, rarity: 'arcane' }
+        { id: 1, name: 'Joker Card', img: 'c3c6/skin1.jpg', price: 30, weight: 15, rarity: 'rare' },
+        { id: 2, name: 'Purple Smoke', img: 'c3c6/skin2.jpg', price: 35, weight: 15, rarity: 'rare' },
+        { id: 3, name: 'Clown Mask', img: 'c3c6/skin3.jpg', price: 40, weight: 15, rarity: 'rare' },
+        { id: 4, name: 'Wild Card', img: 'c3c6/skin4.jpg', price: 45, weight: 15, rarity: 'rare' },
+        { id: 5, name: 'Neon Jester', img: 'c3c6/skin5.jpg', price: 130, weight: 10, rarity: 'epic' },
+        { id: 6, name: 'Golden Deck', img: 'c3c6/skin6.jpg', price: 160, weight: 10, rarity: 'epic' },
+        { id: 7, name: "Joker's Grin", img: 'c3c6/skin7.jpg', price: 190, weight: 10, rarity: 'epic' },
+        { id: 8, name: 'Chaos Card', img: 'c3c6/skin8.jpg', price: 500, weight: 4, rarity: 'legendary' },
+        { id: 9, name: 'Dark Joker', img: 'c3c6/skin9.jpg', price: 650, weight: 4, rarity: 'legendary' },
+        { id: 10, name: 'King of Jokers', img: 'c3c6/skin10.jpg', price: 3500, weight: 2, rarity: 'arcane' }
     ],
     c4: [
-        { id: 1, name: "Harley's Bat", img: 'images/skins4/skin1.jpg', price: 260, weight: 10, rarity: 'rare' },
-        { id: 2, name: 'Red Diamond', img: 'images/skins4/skin2.jpg', price: 280, weight: 10, rarity: 'rare' },
-        { id: 3, name: 'Black Heart', img: 'images/skins4/skin3.jpg', price: 300, weight: 10, rarity: 'rare' },
-        { id: 4, name: 'Neon Smile', img: 'images/skins4/skin4.jpg', price: 320, weight: 10, rarity: 'rare' },
-        { id: 5, name: 'Jester Hat', img: 'images/skins4/skin5.jpg', price: 350, weight: 8, rarity: 'epic' },
-        { id: 6, name: 'Purple Chaos', img: 'images/skins4/skin6.jpg', price: 380, weight: 8, rarity: 'epic' },
-        { id: 7, name: 'Candy Bomb', img: 'images/skins4/skin7.jpg', price: 420, weight: 8, rarity: 'epic' },
-        { id: 8, name: "Harley's Hammer", img: 'images/skins4/skin8.jpg', price: 500, weight: 5, rarity: 'legendary' },
-        { id: 9, name: 'Mad Love', img: 'images/skins4/skin9.jpg', price: 580, weight: 5, rarity: 'legendary' },
-        { id: 10, name: "Harley's Crown", img: 'images/skins4/skin10.jpg', price: 1200, weight: 1, rarity: 'arcane' }
+        { id: 1, name: "Harley's Bat", img: 'c3c6/skin11.jpg', price: 70, weight: 15, rarity: 'rare' },
+        { id: 2, name: 'Red Diamond', img: 'c3c6/skin12.jpg', price: 80, weight: 15, rarity: 'rare' },
+        { id: 3, name: 'Black Heart', img: 'c3c6/skin13.jpg', price: 90, weight: 15, rarity: 'rare' },
+        { id: 4, name: 'Neon Smile', img: 'c3c6/skin14.jpg', price: 100, weight: 15, rarity: 'rare' },
+        { id: 5, name: 'Jester Hat', img: 'c3c6/skin15.jpg', price: 260, weight: 10, rarity: 'epic' },
+        { id: 6, name: 'Purple Chaos', img: 'c3c6/skin16.jpg', price: 320, weight: 10, rarity: 'epic' },
+        { id: 7, name: 'Candy Bomb', img: 'c3c6/skin17.jpg', price: 380, weight: 10, rarity: 'epic' },
+        { id: 8, name: "Harley's Hammer", img: 'c3c6/skin18.jpg', price: 900, weight: 4, rarity: 'legendary' },
+        { id: 9, name: 'Mad Love', img: 'c3c6/skin19.jpg', price: 1200, weight: 4, rarity: 'legendary' },
+        { id: 10, name: "Harley's Crown", img: 'c3c6/skin20.jpg', price: 7000, weight: 2, rarity: 'arcane' }
     ],
     c5: [
-        { id: 1, name: 'Puppet String', img: 'images/skins5/skin1.jpg', price: 350, weight: 10, rarity: 'rare' },
-        { id: 2, name: 'Wooden Doll', img: 'images/skins5/skin2.jpg', price: 375, weight: 10, rarity: 'rare' },
-        { id: 3, name: 'Red Ribbon', img: 'images/skins5/skin3.jpg', price: 400, weight: 10, rarity: 'rare' },
-        { id: 4, name: 'Masked Dancer', img: 'images/skins5/skin4.jpg', price: 425, weight: 10, rarity: 'rare' },
-        { id: 5, name: 'Midnight Stage', img: 'images/skins5/skin5.jpg', price: 460, weight: 8, rarity: 'epic' },
-        { id: 6, name: 'Broken Marionette', img: 'images/skins5/skin6.jpg', price: 500, weight: 8, rarity: 'epic' },
-        { id: 7, name: 'Crimson Curtain', img: 'images/skins5/skin7.jpg', price: 550, weight: 8, rarity: 'epic' },
-        { id: 8, name: 'The Puppeteer', img: 'images/skins5/skin8.jpg', price: 650, weight: 5, rarity: 'legendary' },
-        { id: 9, name: 'Dance of Death', img: 'images/skins5/skin9.jpg', price: 750, weight: 5, rarity: 'legendary' },
-        { id: 10, name: 'Master of Strings', img: 'images/skins5/skin10.jpg', price: 1600, weight: 1, rarity: 'arcane' }
+        { id: 1, name: 'Puppet String', img: 'c3c6/skin21.jpg', price: 90, weight: 15, rarity: 'rare' },
+        { id: 2, name: 'Wooden Doll', img: 'c3c6/skin22.jpg', price: 100, weight: 15, rarity: 'rare' },
+        { id: 3, name: 'Red Ribbon', img: 'c3c6/skin23.jpg', price: 110, weight: 15, rarity: 'rare' },
+        { id: 4, name: 'Masked Dancer', img: 'c3c6/skin24.jpg', price: 120, weight: 15, rarity: 'rare' },
+        { id: 5, name: 'Midnight Stage', img: 'c3c6/skin25.jpg', price: 350, weight: 10, rarity: 'epic' },
+        { id: 6, name: 'Broken Marionette', img: 'c3c6/skin26.jpg', price: 420, weight: 10, rarity: 'epic' },
+        { id: 7, name: 'Crimson Curtain', img: 'c3c6/skin27.jpg', price: 500, weight: 10, rarity: 'epic' },
+        { id: 8, name: 'The Puppeteer', img: 'c3c6/skin28.jpg', price: 1200, weight: 4, rarity: 'legendary' },
+        { id: 9, name: 'Dance of Death', img: 'c3c6/skin29.jpg', price: 1600, weight: 4, rarity: 'legendary' },
+        { id: 10, name: 'Master of Strings', img: 'c3c6/skin30.jpg', price: 9000, weight: 2, rarity: 'arcane' }
     ],
     c6: [
-        { id: 1, name: 'Dead Loop', img: 'images/skins6/skin1.jpg', price: 440, weight: 10, rarity: 'rare' },
-        { id: 2, name: 'Iron Track', img: 'images/skins6/skin2.jpg', price: 470, weight: 10, rarity: 'rare' },
-        { id: 3, name: 'Broken Rails', img: 'images/skins6/skin3.jpg', price: 500, weight: 10, rarity: 'rare' },
-        { id: 4, name: 'Steel Heart', img: 'images/skins6/skin4.jpg', price: 530, weight: 10, rarity: 'rare' },
-        { id: 5, name: 'Flame Train', img: 'images/skins6/skin5.jpg', price: 570, weight: 8, rarity: 'epic' },
-        { id: 6, name: 'Midnight Express', img: 'images/skins6/skin6.jpg', price: 620, weight: 8, rarity: 'epic' },
-        { id: 7, name: 'Dead End', img: 'images/skins6/skin7.jpg', price: 680, weight: 8, rarity: 'epic' },
-        { id: 8, name: 'Loop of Death', img: 'images/skins6/skin8.jpg', price: 800, weight: 5, rarity: 'legendary' },
-        { id: 9, name: 'Last Stop', img: 'images/skins6/skin9.jpg', price: 920, weight: 5, rarity: 'legendary' },
-        { id: 10, name: 'Final Destination', img: 'images/skins6/skin10.jpg', price: 2000, weight: 1, rarity: 'arcane' }
+        { id: 1, name: 'Dead Loop', img: 'c3c6/skin31.jpg', price: 120, weight: 15, rarity: 'rare' },
+        { id: 2, name: 'Iron Track', img: 'c3c6/skin32.jpg', price: 130, weight: 15, rarity: 'rare' },
+        { id: 3, name: 'Broken Rails', img: 'c3c6/skin33.jpg', price: 140, weight: 15, rarity: 'rare' },
+        { id: 4, name: 'Steel Heart', img: 'c3c6/skin34.jpg', price: 150, weight: 15, rarity: 'rare' },
+        { id: 5, name: 'Flame Train', img: 'c3c6/skin35.jpg', price: 440, weight: 10, rarity: 'epic' },
+        { id: 6, name: 'Midnight Express', img: 'c3c6/skin36.jpg', price: 520, weight: 10, rarity: 'epic' },
+        { id: 7, name: 'Dead End', img: 'c3c6/skin37.jpg', price: 620, weight: 10, rarity: 'epic' },
+        { id: 8, name: 'Loop of Death', img: 'c3c6/skin38.jpg', price: 1500, weight: 4, rarity: 'legendary' },
+        { id: 9, name: 'Last Stop', img: 'c3c6/skin39.jpg', price: 2000, weight: 4, rarity: 'legendary' },
+        { id: 10, name: 'Final Destination', img: 'c3c6/skin40.jpg', price: 11000, weight: 2, rarity: 'arcane' }
     ]
 };
 
@@ -695,6 +697,18 @@ const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
 
 // ==========================================
+// ЗАГЛУШКИ ДЛЯ КАРТИНОК
+// ==========================================
+function placeholderSvg(text, w = 120, h = 80) {
+    const safe = String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'>
+      <rect width='100%' height='100%' fill='#0f1626'/>
+      <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#6b7280' font-family='Segoe UI, sans-serif' font-size='11'>${safe}</text>
+    </svg>`;
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+
+// ==========================================
 // ОТРИСОВКА КЕЙСОВ
 // ==========================================
 function renderCases() {
@@ -707,7 +721,8 @@ function renderCases() {
         card.onclick = () => handleCaseClick(c.id, c.price, c.name);
         card.innerHTML = `
             <div class="case-img-wrap">
-                <img src="${c.img}" class="case-img" onerror="this.style.opacity='0'">
+                <div class="case-placeholder">${c.name}</div>
+                <img src="${c.img}" class="case-img" onerror="this.style.display='none'">
             </div>
             <div class="case-price">${c.price} G</div>
             <div class="case-name">${c.name}</div>
@@ -777,6 +792,11 @@ function getRandomItem(items) {
     return 0;
 }
 
+function rouletteItemHtml(item) {
+    return `<div class="roulette-placeholder">${item.name}</div>
+            <img src="${item.img}" onerror="this.style.display='none'">`;
+}
+
 modalConfirmBtn.addEventListener('click',()=>{
     if(modalConfirmBtn.disabled)return;
     document.getElementById('caseModal').classList.remove('show');
@@ -798,7 +818,7 @@ modalConfirmBtn.addEventListener('click',()=>{
         let item = items[Math.floor(Math.random() * items.length)];
         const el = document.createElement('div');
         el.className = 'roulette-item';
-        el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
+        el.innerHTML = rouletteItemHtml(item);
         rouletteStrip.appendChild(el);
     }
 });
@@ -822,7 +842,7 @@ btnAction.addEventListener('click', () => {
             let item = (i === 40) ? winItem : items[Math.floor(Math.random() * items.length)];
             const el = document.createElement('div');
             el.className = 'roulette-item';
-            el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
+            el.innerHTML = rouletteItemHtml(item);
             rouletteStrip.appendChild(el);
         }
         setTimeout(() => {
