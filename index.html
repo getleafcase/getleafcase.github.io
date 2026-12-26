@@ -695,19 +695,34 @@ const goldAnim=document.getElementById('goldAnim');
 function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
 
 // ==========================================
+// ПРЕДЗАГРУЗКА КАРТИНОК (для скорости)
+// ==========================================
+const preloadedImages = new Set();
+function preloadImages(urls) {
+    urls.forEach(url => {
+        if (!preloadedImages.has(url)) {
+            preloadedImages.add(url);
+            const img = new Image();
+            img.src = url;
+        }
+    });
+}
+
+// ==========================================
 // ОТРИСОВКА КЕЙСОВ
 // ==========================================
 function renderCases() {
     const grid = document.getElementById('casesGrid');
     grid.innerHTML = '';
-    casesData.forEach(c => {
+    casesData.forEach((c, idx) => {
         const card = document.createElement('div');
         card.className = 'case-card';
         if (disabledCases.includes(c.id)) card.classList.add('disabled');
         card.onclick = () => handleCaseClick(c.id, c.price, c.name);
+        const priority = idx < 2 ? 'high' : 'auto';
         card.innerHTML = `
             <div class="case-img-wrap">
-                <img src="${c.img}" class="case-img" onerror="this.style.opacity='0'">
+                <img src="${c.img}" class="case-img" loading="lazy" decoding="async" fetchpriority="${priority}" onerror="this.style.opacity='0'">
             </div>
             <div class="case-price">${c.price} G</div>
             <div class="case-name">${c.name}</div>
@@ -741,6 +756,10 @@ function handleCaseClick(id, price, name) {
     modalConfirmBtn.classList.remove('active');
     modalConfirmBtn.textContent = 'Вы не подтвердили';
     document.getElementById('caseModal').classList.add('show');
+
+    // Предзагрузка картинок рулетки при открытии модалки
+    const items = caseItems[id] || [];
+    preloadImages(items.map(i => i.img));
 }
 
 modalRiskCheck.addEventListener('change',()=>{
@@ -798,7 +817,7 @@ modalConfirmBtn.addEventListener('click',()=>{
         let item = items[Math.floor(Math.random() * items.length)];
         const el = document.createElement('div');
         el.className = 'roulette-item';
-        el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
+        el.innerHTML = `<img src="${item.img}" loading="eager" decoding="async">`;
         rouletteStrip.appendChild(el);
     }
 });
@@ -822,7 +841,7 @@ btnAction.addEventListener('click', () => {
             let item = (i === 40) ? winItem : items[Math.floor(Math.random() * items.length)];
             const el = document.createElement('div');
             el.className = 'roulette-item';
-            el.innerHTML = `<img src="${item.img}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'80\\' height=\\'60\\'><rect width=\\'80\\' height=\\'60\\' fill=\\'%23333\\'/></svg>'">`;
+            el.innerHTML = `<img src="${item.img}" loading="eager" decoding="async">`;
             rouletteStrip.appendChild(el);
         }
         setTimeout(() => {
