@@ -168,30 +168,9 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
-/* ============ АМПЛИТУДНОЕ ЗАТУХАНИЕ РУЛЕТКИ ============
-   4 фазы: 100% -> 50% -> 25% -> 12.5%, длительность 0.9s
-   Амплитуда задается переменной --settle-amp из JS */
-@keyframes settleLeft {
-    0%   { transform: translateX(var(--settle-start)); }
-    20%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp))); }
-    40%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp) * 0.5)); }
-    60%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp) * 0.25)); }
-    80%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp) * 0.125)); }
-    100% { transform: translateX(var(--settle-end)); }
-}
-@keyframes settleRight {
-    0%   { transform: translateX(var(--settle-start)); }
-    20%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp))); }
-    40%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp) * 0.5)); }
-    60%  { transform: translateX(calc(var(--settle-start) + var(--settle-amp) * 0.25)); }
-    80%  { transform: translateX(calc(var(--settle-start) - var(--settle-amp) * 0.125)); }
-    100% { transform: translateX(var(--settle-end)); }
-}
-.roulette-strip.settleLeft {
-    animation: settleLeft 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
-}
-.roulette-strip.settleRight {
-    animation: settleRight 0.9s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+/* Плавная доводка в центр */
+.roulette-strip.settling {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ================= МОБИЛЬНАЯ АДАПТАЦИЯ ================= */
@@ -574,7 +553,8 @@ const state={
     selectedCasePrice:0, currentWinItem:null, isSpinning:false,
     withdrawStatus: 'false',
     offersClaimed:false,
-    user: null
+    user: null,
+    idleInterval: null
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
@@ -582,7 +562,7 @@ const W_MIN=3, W_MAX_UNREG=25;
 // ==========================================
 // КЭШ КАРТИНОК В ПАМЯТИ УСТРОЙСТВА
 // ==========================================
-const imageCache = new Map(); // url -> { img, promise }
+const imageCache = new Map();
 
 function preloadImage(url) {
     if (imageCache.has(url)) return imageCache.get(url);
@@ -829,6 +809,71 @@ function getRandomItem(items) {
     return 0;
 }
 
+// Плавная доводка в центр без маятника:
+// скорость пропорциональна расстоянию, после первого шага делится на 2
+function settleToCenter(stopPos, centerPos) {
+    const distance = centerPos - stopPos;
+    const absDist = Math.abs(distance);
+
+    if (absDist < 0.5) {
+        rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
+        return;
+    }
+
+    const firstStep = Math.min(0.75, Math.max(0.15, absDist / 380));
+    const secondStep = firstStep / 2;
+    const thirdStep = secondStep / 2;
+
+    // 1) быстрый первый шаг — ~50% пути
+    rouletteStrip.style.transition = `transform ${firstStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
+    rouletteStrip.style.transform = `translateX(-${stopPos + distance * 0.5}px)`;
+
+    // 2) скорость / 2 — ~25%
+    setTimeout(() => {
+        rouletteStrip.style.transition = `transform ${secondStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
+        rouletteStrip.style.transform = `translateX(-${stopPos + distance * 0.75}px)`;
+
+        // 3) ещё / 2 — доезжаем остаток до центра
+        setTimeout(() => {
+            rouletteStrip.style.transition = `transform ${thirdStep}s cubic-bezier(0.22, 1, 0.36, 1)`;
+            rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
+        }, secondStep * 1000);
+    }, firstStep * 1000);
+}
+
+// ==========================================
+// ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ ЛЕНТЫ (до нажатия «Открыть»)
+// 1 скин проходит через центр за 3 секунды
+// ==========================================
+function startIdleScroll() {
+    stopIdleScroll();
+    const itemWidth = window.innerWidth <= 820 ? 90 : 120;
+    const speed = itemWidth / 3; // px/сек — 1 скин за 3 сек
+    let offset = 0;
+    let lastTime = performance.now();
+
+    function tick(now) {
+        const dt = (now - lastTime) / 1000;
+        lastTime = now;
+        offset += speed * dt;
+        // когда лента уходит на 20 ячеек — перескакиваем назад (для бесконечности)
+        if (offset >= itemWidth * 20) {
+            offset -= itemWidth * 20;
+        }
+        rouletteStrip.style.transition = 'none';
+        rouletteStrip.style.transform = `translateX(-${offset}px)`;
+        state.idleInterval = requestAnimationFrame(tick);
+    }
+    state.idleInterval = requestAnimationFrame(tick);
+}
+
+function stopIdleScroll() {
+    if (state.idleInterval) {
+        cancelAnimationFrame(state.idleInterval);
+        state.idleInterval = null;
+    }
+}
+
 modalConfirmBtn.addEventListener('click', async () => {
     if (modalConfirmBtn.disabled) return;
     document.getElementById('caseModal').classList.remove('show');
@@ -859,7 +904,7 @@ modalConfirmBtn.addEventListener('click', async () => {
 
     rouletteStrip.style.transition = 'none';
     rouletteStrip.style.transform = 'translateX(0px)';
-    rouletteStrip.classList.remove('settleLeft', 'settleRight');
+    rouletteStrip.classList.remove('settling');
     rouletteStrip.innerHTML = '';
     for (let i = 0; i < 50; i++) {
         let item = items[Math.floor(Math.random() * items.length)];
@@ -868,10 +913,14 @@ modalConfirmBtn.addEventListener('click', async () => {
         el.innerHTML = `<img src="${item.img}" loading="eager" decoding="async">`;
         rouletteStrip.appendChild(el);
     }
+
+    // Запускаем предварительное движение ленты
+    startIdleScroll();
 });
 
 btnAction.addEventListener('click', () => {
     if (!state.isSpinning && btnAction.textContent === 'Открыть') {
+        stopIdleScroll();
         state.isSpinning = true;
         btnAction.disabled = true;
         btnAction.style.background = '#3a4560';
@@ -881,12 +930,10 @@ btnAction.addEventListener('click', () => {
         const winIndex = getRandomItem(items);
         const winItem = items[winIndex];
         state.currentWinItem = winItem;
-        // Выигрышная ячейка каждый раз в случайной дорожке 35–45:
-        // заранее понять, где остановится рулетка, невозможно
         const winLane = 35 + Math.floor(Math.random() * 11);
         rouletteStrip.style.transition = 'none';
         rouletteStrip.style.transform = 'translateX(0px)';
-        rouletteStrip.classList.remove('settleLeft', 'settleRight');
+        rouletteStrip.classList.remove('settling');
         const cells = rouletteStrip.children;
         for (let i = 0; i < cells.length; i++) {
             const img = cells[i].querySelector('img');
@@ -899,42 +946,22 @@ btnAction.addEventListener('click', () => {
             const itemWidth = window.innerWidth <= 820 ? 90 : 120;
             const centerOffset = containerWidth / 2;
 
-            // Точный центр ячейки winLane
             const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
-
-            // Точка остановки основной прокрутки: случайное смещение
-            // внутри ячейки (±45 px от точного центра). Полоса может встать
-            // почти между двумя скинами — исход не виден до самой доводки.
             const settleStart = exactCenter + (Math.random() * 90 - 45);
             const settleEnd = exactCenter;
-            const distance = Math.abs(settleStart - settleEnd);
-
-            // Амплитуда затухания: 1.2× от промаха, минимум 12 px.
-            // Затухание: 100% -> 50% -> 25% -> 12.5% (4 фазы)
-            const amp = Math.max(12, distance * 1.2);
-            const direction = settleStart < settleEnd ? 'settleLeft' : 'settleRight';
-
-            rouletteStrip.style.setProperty('--settle-start', `-${settleStart}px`);
-            rouletteStrip.style.setProperty('--settle-end', `-${settleEnd}px`);
-            rouletteStrip.style.setProperty('--settle-amp', `${amp.toFixed(2)}px`);
 
             rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.1, 0.7, 0.1, 1)';
             rouletteStrip.style.transform = `translateX(-${settleStart}px)`;
 
             setTimeout(() => {
-                // После остановки — амплитудное затухание к точному центру
-                rouletteStrip.style.transition = 'none';
-                rouletteStrip.classList.add(direction);
+                settleToCenter(settleStart, settleEnd);
                 setTimeout(() => {
-                    // Сначала фиксируем центр в inline-стиле, потом снимаем класс
-                    rouletteStrip.style.transform = `translateX(-${settleEnd}px)`;
-                    rouletteStrip.classList.remove(direction);
                     state.isSpinning = false;
                     btnAction.disabled = false;
                     btnAction.textContent = `Продать за ${winItem.price} Gold`;
                     btnAction.style.background = '#3b5bdb';
                     btnAction.style.color = '#fff';
-                }, 900);
+                }, 800);
             }, 9000);
         }, 50);
     } else if (!state.isSpinning) {
@@ -943,6 +970,7 @@ btnAction.addEventListener('click', () => {
             playGoldAnim(state.currentWinItem.price);
             state.currentWinItem = null;
         }
+        stopIdleScroll();
         rouletteOverlay.classList.remove('show');
     }
 });
