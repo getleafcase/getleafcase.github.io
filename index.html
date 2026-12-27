@@ -1282,38 +1282,34 @@ let upgArrowAngle = 0;
 
 // ==========================================
 // ОТРИСОВКА ОРАНЖЕВОЙ ЗОНЫ
-// Зона СИММЕТРИЧНА относительно нижней точки обода.
-// Градиент вдоль зоны: левый край жёлтый — центр
-// оранжевый — правый край жёлтый
+// Зона сцентрирована в НИЖНЕЙ точке обода (0.25*CIRC пути),
+// зазор (серый остаток) — в ВЕРХНЕЙ точке (0.75*CIRC пути).
+// Рисуем ЗАЗОР первым в dasharray: dash после него дотягивается
+// и до конца пути, и до его начала — круг закрашен целиком,
+// кроме зазора. Это устраняет обрезку дуги при шансах > ~75%.
 // ==========================================
 function setWinArc(chance) {
-    const L = CIRC * chance / 100;
-    wheelWinArc.setAttribute('stroke-dasharray', `${L} ${CIRC}`);
+    const L = CIRC * chance / 100;          // длина зоны
+    const GAP = Math.max(0, CIRC - L);      // длина зазора
 
-    // Позиция начала дуги: нижняя точка лежит на CIRC/4 пути
-    // (SVG-окружность стартует с 3 часов и идёт по часовой)
-    const s0 = CIRC / 4 - L / 2;
-    wheelWinArc.setAttribute('stroke-dashoffset', `${-s0}`);
+    // Зазор центрируем в верхней точке обода
+    const gs = 0.75 * CIRC - GAP / 2;
+    wheelWinArc.setAttribute('stroke-dasharray', `${GAP} ${CIRC}`);
+    wheelWinArc.setAttribute('stroke-dashoffset', `${-gs}`);
 
-    // Градиент вдоль хорды зоны: от левого края (s0) к правому (s1)
-    if (L < 0.5 || L > CIRC - 0.5) {
-        // Пустая или почти полная зона — запасной горизонтальный градиент
-        winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '95');
-        winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '95');
+    // Градиент вдоль хорды зоны: край — оранжевый центр — край
+    if (GAP < 0.5) {
+        // Зона почти полный круг: запасной горизонтальный градиент
+        winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '5');
+        winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '5');
     } else {
-        const a0 = (s0 / CIRC) * 2 * Math.PI;
-        const a1 = ((s0 + L) / CIRC) * 2 * Math.PI;
-        const p0x = 50 + R_RING * Math.cos(a0), p0y = 50 + R_RING * Math.sin(a0);
-        const p1x = 50 + R_RING * Math.cos(a1), p1y = 50 + R_RING * Math.sin(a1);
-        const chord = Math.hypot(p1x - p0x, p1y - p0y);
-        if (chord < 2) {
-            // Хорда вырожденная (зона почти полный круг) — запасной градиент
-            winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '95');
-            winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '95');
-        } else {
-            winGrad.setAttribute('x1', p0x.toFixed(3)); winGrad.setAttribute('y1', p0y.toFixed(3));
-            winGrad.setAttribute('x2', p1x.toFixed(3)); winGrad.setAttribute('y2', p1y.toFixed(3));
-        }
+        // Левый край зоны — в позиции gs+GAP, правый — в gs (по модулю круга)
+        const aLeft = ((gs + GAP) / CIRC) * 2 * Math.PI;
+        const aRight = (gs / CIRC) * 2 * Math.PI;
+        const lx = 50 + R_RING * Math.cos(aLeft),  ly = 50 + R_RING * Math.sin(aLeft);
+        const rx = 50 + R_RING * Math.cos(aRight), ry = 50 + R_RING * Math.sin(aRight);
+        winGrad.setAttribute('x1', lx.toFixed(3)); winGrad.setAttribute('y1', ly.toFixed(3));
+        winGrad.setAttribute('x2', rx.toFixed(3)); winGrad.setAttribute('y2', ry.toFixed(3));
     }
 }
 
@@ -1424,9 +1420,9 @@ function updateUpgraderUI() {
 
 // ==========================================
 // ВРАЩЕНИЕ СТРЕЛКИ
-// 0° = стрелка смотрит ВНИЗ на нижнюю точку обода.
-// Оранжевая зона сцентрирована там же: 0° ± chance*1.8°.
-// Работает и при шансах выше 50%.
+// 0° = стрелка смотрит ВНИЗ. Зона симметрична вокруг 0°,
+// серый остаток — симметричен вокруг 180° (верх).
+// Корректно работает при ЛЮБОМ шансе, включая > 50%.
 // willWin передаётся СНАРУЖИ — угол гарантированно
 // совпадает с результатом.
 // ==========================================
@@ -1434,11 +1430,14 @@ function spinUpgWheel(chance, willWin) {
     const halfZone = chance * 1.8; // половина зоны в градусах
     let targetAngle;
     if (willWin) {
-        // Внутри зоны, симметрично вокруг 0° (низ)
+        // Внутри зоны: симметрично вокруг нижней точки
         targetAngle = -halfZone + Math.random() * (2 * halfZone);
     } else {
-        // Вне зоны: между краями зоны
-        targetAngle = halfZone + Math.random() * (360 - 2 * halfZone);
+        // Вне зоны: серый остаток с центром в верхней точке.
+        // При шансе > 50% зона шире полукруга — остаток
+        // сжимается в узкий сектор у верха (span < 180°).
+        const span = Math.max(0, 360 - 2 * halfZone);
+        targetAngle = 180 - span / 2 + Math.random() * span;
     }
 
     // Докручиваем вперёд от текущего положения: 3–5 оборотов + доворот
