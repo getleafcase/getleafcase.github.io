@@ -557,7 +557,8 @@ const state={
     withdrawStatus: 'false',
     offersClaimed:false,
     user: null,
-    idleActive: false
+    idleActive: false,
+    riskAccepted: false
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
@@ -600,6 +601,20 @@ function getCookie(name) {
 
 function deleteCookie(name) {
     document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+}
+
+// ==========================================
+// ФЛАГ ПОДТВЕРЖДЕНИЯ РИСКОВ КЕЙСОВ (в cookie)
+// Ставится один раз при первой галочке — дальше на всех кейсах
+// кнопка "Купить" активна сразу, без чекбокса
+// ==========================================
+function getRiskFlag() {
+    return getCookie('getleaf_risk_accepted') === 'true';
+}
+
+function setRiskFlag() {
+    setCookie('getleaf_risk_accepted', 'true', 365);
+    state.riskAccepted = true;
 }
 
 // ==========================================
@@ -753,6 +768,7 @@ function renderCases() {
 // ЛОГИКА КЕЙСОВ И РУЛЕТКИ
 // ==========================================
 const modalRiskCheck = document.getElementById('modalRiskCheck');
+const modalRiskWrap = document.querySelector('.modal-checkbox-wrap');
 const modalConfirmBtn = document.getElementById('modalConfirmBtn');
 const rouletteOverlay = document.getElementById('rouletteOverlay');
 const rouletteStrip = document.getElementById('rouletteStrip');
@@ -769,10 +785,23 @@ function handleCaseClick(id, price, name) {
     state.selectedCaseId = id;
     state.selectedCasePrice = price;
     document.getElementById('modalCaseName').textContent = `"${name}"`;
-    modalRiskCheck.checked = false;
-    modalConfirmBtn.disabled = true;
-    modalConfirmBtn.classList.remove('active');
-    modalConfirmBtn.textContent = 'Вы не подтвердили';
+
+    if (state.riskAccepted) {
+        // Риски уже подтверждены ранее: чекбокс не показываем,
+        // кнопка "Купить" активна сразу
+        modalRiskCheck.checked = true;
+        modalRiskWrap.style.display = 'none';
+        modalConfirmBtn.disabled = false;
+        modalConfirmBtn.classList.add('active');
+        modalConfirmBtn.textContent = 'Купить';
+    } else {
+        // Первый кейс: обычное подтверждение через галочку
+        modalRiskCheck.checked = false;
+        modalRiskWrap.style.display = '';
+        modalConfirmBtn.disabled = true;
+        modalConfirmBtn.classList.remove('active');
+        modalConfirmBtn.textContent = 'Вы не подтвердили';
+    }
     document.getElementById('caseModal').classList.add('show');
 
     // Догреваем картинки выбранного кейса, если фоновая загрузка до них еще не дошла
@@ -780,8 +809,14 @@ function handleCaseClick(id, price, name) {
 }
 
 modalRiskCheck.addEventListener('change',()=>{
-    if(modalRiskCheck.checked){modalConfirmBtn.disabled=false;modalConfirmBtn.classList.add('active');modalConfirmBtn.textContent='Купить'}
-    else{modalConfirmBtn.disabled=true;modalConfirmBtn.classList.remove('active');modalConfirmBtn.textContent='Вы не подтвердили'}
+    if(modalRiskCheck.checked){
+        // Первая галочка запоминается на год: дальше на всех кейсах
+        // подтверждение не требуется
+        setRiskFlag();
+        modalConfirmBtn.disabled=false;modalConfirmBtn.classList.add('active');modalConfirmBtn.textContent='Купить';
+    } else {
+        modalConfirmBtn.disabled=true;modalConfirmBtn.classList.remove('active');modalConfirmBtn.textContent='Вы не подтвердили';
+    }
 });
 
 document.getElementById('modalBackBtn').addEventListener('click', () => {
@@ -1489,6 +1524,7 @@ policyContinueBtn.addEventListener('click', () => {
 // ==========================================
 renderCases();
 state.withdrawStatus = getWithdrawStatus();
+state.riskAccepted = getRiskFlag();
 loadBalance();
 updateDownloadUI();
 </script>
