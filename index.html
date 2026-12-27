@@ -1284,43 +1284,64 @@ const CIRC = 2 * Math.PI * 45;
 const R_RING = 45;
 
 // Накопительный угол стрелки: 0° = вниз (нижняя точка обода), по часовой.
-// Стрелка всегда докручивается вперёд — без сбросов и рывков.
 let upgArrowAngle = 0;
 
 // ==========================================
 // ОТРИСОВКА ОРАНЖЕВОЙ ЗОНЫ
-// До выбора предметов (chance = 0) — колесо ПОЛНОСТЬЮ СЕРОЕ.
+// До выбора предметов (chance ≈ 0) — колесо ПОЛНОСТЬЮ СЕРОЕ.
 // После выбора — зона появляется СНИЗУ, сцентрированная на
 // вертикали из центра (нижняя точка обода = 0.25 пути),
-// и делится этой вертикалью ровно на две половины.
+// вертикаль делит её ровно на две половины.
 // Градиент вдоль зоны: жёлтый край — оранжевый центр — жёлтый край.
-// Технически рисуется ЗАЗОР (серый остаток) в верхней точке:
-// жёлтая дуга после него дотягивается и до конца пути, и до его
-// начала — круг закрашен целиком, кроме зазора. Это устраняет
-// обрезку дуги при шансах > ~75%.
+// Штрих красится жёлтым (это сама зона, НЕ зазор).
+// Пока зона не шире полукруга — один штрих без заворота.
+// При шансе > 50% зона заворачивает за начало пути —
+// рисуется двумя штрихами вокруг серого зазора наверху.
 // ==========================================
 function setWinArc(chance) {
-    const L = CIRC * chance / 100;          // длина зоны
-    const GAP = Math.max(0, CIRC - L);      // длина серого зазора
+    const L = CIRC * chance / 100;       // длина зоны
+    const GAP = CIRC - L;                // серый остаток (зазор наверху)
 
-    if (GAP < 0.5) {
-        // Шанс ~100%: сплошной круг без зазора
-        wheelWinArc.setAttribute('stroke-dasharray', `${CIRC} 0`);
+    // Зона практически нулевая — колесо полностью серое
+    if (L < 0.5) {
+        wheelWinArc.setAttribute('stroke-dasharray', `0 ${CIRC}`);
         wheelWinArc.setAttribute('stroke-dashoffset', '0');
-        // Запасной градиент (хорда зоны вырождается в точку)
-        winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '95');
-        winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '95');
+        winGrad.setAttribute('x1', '50'); winGrad.setAttribute('y1', '95');
+        winGrad.setAttribute('x2', '50'); winGrad.setAttribute('y2', '95');
         return;
     }
 
-    // Зазор центрируем в верхней точке обода (0.75*CIRC пути)
-    const gs = 0.75 * CIRC - GAP / 2;
-    wheelWinArc.setAttribute('stroke-dasharray', `${GAP} ${CIRC}`);
-    wheelWinArc.setAttribute('stroke-dashoffset', `${-gs}`);
+    // Зона практически полный круг — сплошная, без зазора
+    if (GAP < 0.5) {
+        wheelWinArc.setAttribute('stroke-dasharray', `${CIRC} 0`);
+        wheelWinArc.setAttribute('stroke-dashoffset', '0');
+        winGrad.setAttribute('x1', '5');  winGrad.setAttribute('y1', '95');
+        winGrad.setAttribute('x2', '95'); winGrad.setAttribute('y2', '95');
+        return;
+    }
 
-    // Градиент вдоль хорды зоны: жёлтый край — оранжевый центр — жёлтый край
-    const aLeft = ((gs + GAP) / CIRC) * 2 * Math.PI;
-    const aRight = (gs / CIRC) * 2 * Math.PI;
+    // Границы зоны: zL — левый край, zR — правый край (по пути)
+    let zL = 0.25 * CIRC - L / 2;
+    const zR = 0.25 * CIRC + L / 2;
+
+    if (zL >= 0) {
+        // Зона целиком внутри пути — один штрих
+        wheelWinArc.setAttribute('stroke-dasharray', `${L} ${CIRC}`);
+        wheelWinArc.setAttribute('stroke-dashoffset', `${-zL}`);
+    } else {
+        // Зона шире полукруга — заворачивает за начало пути.
+        // Два штриха вокруг зазора, который остаётся наверху:
+        // [0, zR) — правая часть зоны, [zL+C, C) — левая часть зоны
+        const leftPart = L / 2 - 0.25 * CIRC; // длина завернувшейся части
+        wheelWinArc.setAttribute('stroke-dasharray', `${zR} ${GAP} ${leftPart} 0.001`);
+        wheelWinArc.setAttribute('stroke-dashoffset', '0');
+    }
+
+    // Градиент вдоль хорды зоны: жёлтый край — оранжевый центр — жёлтый край.
+    // Нижняя точка зоны лежит на серединном перпендикуляре хорды,
+    // поэтому всегда проецируется в 50% — ровно оранжевый центр.
+    const aLeft = (((zL % CIRC) + CIRC) % CIRC) / CIRC * 2 * Math.PI;
+    const aRight = (zR / CIRC) * 2 * Math.PI;
     const lx = 50 + R_RING * Math.cos(aLeft),  ly = 50 + R_RING * Math.sin(aLeft);
     const rx = 50 + R_RING * Math.cos(aRight), ry = 50 + R_RING * Math.sin(aRight);
     winGrad.setAttribute('x1', lx.toFixed(3)); winGrad.setAttribute('y1', ly.toFixed(3));
@@ -1381,7 +1402,6 @@ function selectUpgBet(skin) {
     if (state.upgSpinning) return;
     if (state.upgPendingWin) return;
     state.upgBet = skin;
-    // Цель не сбрасываем — шанс может быть любым, в любую сторону
     updateUpgraderUI();
 }
 
@@ -1411,7 +1431,6 @@ function updateUpgraderUI() {
     }
 
     if (bet && target) {
-        // Шанс любой: bet / (bet + target), в любую сторону
         const chance = bet.price / (bet.price + target.price) * 100;
         const winSum = bet.price + target.price;
         upgWinInfo.textContent = `${winSum} 🪙`;
@@ -1423,7 +1442,6 @@ function updateUpgraderUI() {
         upgBtn.classList.add('active');
         upgBtn.disabled = false;
     } else {
-        // До выбора предметов — колесо полностью серое
         upgWinInfo.textContent = '—';
         upgChanceInfo.textContent = '—';
         wheelChance.textContent = '0%';
@@ -1436,9 +1454,8 @@ function updateUpgraderUI() {
 // ==========================================
 // ВРАЩЕНИЕ СТРЕЛКИ
 // 0° = стрелка смотрит ВНИЗ на нижнюю точку обода.
-// Зона симметрична вокруг 0° (делится вертикалью из центра),
-// серый остаток — симметричен вокруг 180° (верх).
-// Корректно работает при ЛЮБОМ шансе, включая > 50% и ~100%.
+// Зона симметрична вокруг 0°, серый остаток — вокруг 180° (верх).
+// Корректно при любом шансе, включая > 50% и ~100%.
 // willWin передаётся СНАРУЖИ — угол гарантированно
 // совпадает с результатом.
 // ==========================================
@@ -1446,17 +1463,12 @@ function spinUpgWheel(chance, willWin) {
     const halfZone = chance * 1.8; // половина зоны в градусах
     let targetAngle;
     if (willWin) {
-        // Внутри зоны: симметрично вокруг нижней точки
         targetAngle = -halfZone + Math.random() * (2 * halfZone);
     } else {
-        // Вне зоны: серый остаток с центром в верхней точке.
-        // При шансе > 50% зона шире полукруга — остаток
-        // сжимается в узкий сектор у верха (span < 180°).
         const span = Math.max(0, 360 - 2 * halfZone);
         targetAngle = 180 - span / 2 + Math.random() * span;
     }
 
-    // Докручиваем вперёд от текущего положения: 3–5 оборотов + доворот
     const currentMod = ((upgArrowAngle % 360) + 360) % 360;
     let delta = targetAngle - currentMod;
     delta = ((delta % 360) + 360) % 360;
@@ -1488,13 +1500,11 @@ upgBtn.addEventListener('click', () => {
     }
 
     state.upgSpinning = true;
-    // Блокируем кнопку на время спина — серая, неактивная
     upgBtn.disabled = true;
     upgBtn.classList.remove('active');
     upgResult.textContent = '';
     upgResult.className = 'upg-result';
 
-    // Исход выбирается ОДИН раз — угол стрелки и результат синхронны
     const chance = bet.price / (bet.price + target.price) * 100;
     const willWin = Math.random() * 100 < chance;
 
@@ -1508,7 +1518,6 @@ upgBtn.addEventListener('click', () => {
             state.upgSpinning = false;
             if (willWin) {
                 state.upgPendingWin = { bet, target };
-                // Кнопка остаётся серой до нажатия «Забрать»
                 upgResult.textContent = `Выигрыш! ${target.name} (+${bet.price + target.price} 🪙)`;
                 upgResult.className = 'upg-result win';
                 upgCollectBtn.classList.add('show');
@@ -1519,7 +1528,6 @@ upgBtn.addEventListener('click', () => {
                 state.upgTarget = null;
                 updateUpgraderUI();
             }
-            // Возвращаем стрелку вниз — перед следующей прокруткой
             setTimeout(resetArrowToBottom, 900);
         }, 4100);
     });
@@ -1529,14 +1537,12 @@ upgBtn.addEventListener('click', () => {
 upgCollectBtn.addEventListener('click', () => {
     if (!state.upgPendingWin) return;
     const { bet, target } = state.upgPendingWin;
-    // Сначала снимаем ожидание — «Улучшить» снова станет активной
     state.upgPendingWin = null;
     upgCollectBtn.classList.remove('show');
     setBalance(state.balance + bet.price + target.price);
     playGoldAnim(bet.price + target.price);
     upgResult.textContent = `Забрано ${bet.price + target.price} 🪙`;
     upgResult.className = 'upg-result win';
-    // Ставка и цель остаются выбранными — кнопка снова жёлтая
     updateUpgraderUI();
 });
 
