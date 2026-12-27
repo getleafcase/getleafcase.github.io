@@ -82,7 +82,16 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .modal-overlay.show .modal-box{transform:translateY(0) scale(1);opacity:1}
 .modal-header-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
 .modal-warning{font-size:15px;color:#e5e7eb;line-height:1.4;font-weight:600;max-width:75%}
-.modal-checkbox-wrap input[type="checkbox"]{width:28px;height:28px;accent-color:#3b5bdb;cursor:pointer}
+
+/* ПЕРЕКЛЮЧАТЕЛЬ (toggle) */
+.toggle-wrap{display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+.toggle{position:relative;display:inline-block;width:56px;height:30px;cursor:pointer}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle .slider{position:absolute;top:0;left:0;right:0;bottom:0;background:#3a4560;border-radius:30px;transition:.25s}
+.toggle .slider::before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#8b98b5;border-radius:50%;transition:.25s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.toggle input:checked + .slider{background:#3b5bdb}
+.toggle input:checked + .slider::before{transform:translateX(26px);background:#fff}
+
 .modal-case-name{font-size:20px;font-weight:800;color:#f5c542;text-align:center;margin-bottom:30px}
 .modal-btns-row{display:flex;gap:12px}
 .modal-btn-back{flex:1;padding:16px;font-size:16px;font-weight:700;border:none;border-radius:12px;background:#2d3a5a;color:#e5e7eb;cursor:pointer;transition:.2s}
@@ -126,12 +135,16 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .roulette-strip{display:flex;height:100%;position:absolute;left:0;top:0;will-change:transform}
 .roulette-item{width:130px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:none;background:#151d31;overflow:hidden}
 .roulette-item img{width:100%;height:100%;object-fit:contain;padding:4px}
-.roulette-bottom-bar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:12px;position:relative}
-.btn-chances-circle{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#9ca3af;font-size:18px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+.roulette-bottom-bar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:12px;position:relative;gap:8px}
+.btn-chances-circle{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#9ca3af;font-size:18px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;flex-shrink:0}
 .btn-chances-circle:hover{background:rgba(255,255,255,.2);color:#fff}
-.btn-close-roulette{padding:12px 40px;font-size:16px;font-weight:700;border:none;border-radius:10px;background:#3b5bdb;color:#fff;cursor:pointer;transition:.2s}
+.btn-close-roulette{padding:12px 32px;font-size:16px;font-weight:700;border:none;border-radius:10px;background:#3b5bdb;color:#fff;cursor:pointer;transition:.2s;flex:1}
 .btn-close-roulette:hover{background:#4a6ae8}
 .btn-close-roulette:disabled{background:#3a4560;color:#8b98b5;cursor:not-allowed}
+.btn-skip{padding:12px 24px;font-size:14px;font-weight:700;border:none;border-radius:10px;background:#3a4560;color:#8b98b5;cursor:not-allowed;transition:.2s;flex-shrink:0}
+.btn-skip.active{background:#f5c542;color:#1a1a1a;cursor:pointer}
+.btn-skip.active:hover{background:#ffd86a}
+
 .chances-popup{position:absolute;top:60px;left:0;background:#151d31;border:1px solid #26324d;border-radius:12px;padding:16px;width:260px;box-shadow:0 10px 30px rgba(0,0,0,.8);display:none;flex-direction:column;gap:8px;z-index:5000}
 .chances-popup.show{display:flex}
 .chance-row{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:6px;font-weight:700;font-size:13px;color:#fff}
@@ -193,7 +206,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .roulette-container{height:130px}
     .roulette-item{width:100px}
     .roulette-item img{width:100%;height:100%}
-    .btn-close-roulette{padding:12px 24px;min-height:48px}
+    .btn-close-roulette{padding:10px 16px;min-height:48px;font-size:14px}
+    .btn-skip{padding:10px 16px;min-height:48px;font-size:13px}
     .card{padding:24px 18px}
     .hero-sub{margin-bottom:28px}
     .offers{gap:12px}
@@ -336,7 +350,15 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 
 <div class="modal-overlay" id="caseModal">
 <div class="modal-box">
-<div class="modal-header-row"><div class="modal-warning">Вы уверены, что хотите купить и осознаете все риски?</div><div class="modal-checkbox-wrap"><input type="checkbox" id="modalRiskCheck"></div></div>
+<div class="modal-header-row">
+    <div class="modal-warning">Вы уверены, что хотите купить и осознаете все риски?</div>
+</div>
+<div class="toggle-wrap">
+    <label class="toggle">
+        <input type="checkbox" id="modalRiskCheck">
+        <span class="slider"></span>
+    </label>
+</div>
 <div class="modal-case-name" id="modalCaseName">"Название"</div>
 <div class="modal-btns-row">
 <button class="modal-btn-back" id="modalBackBtn">Назад</button>
@@ -391,6 +413,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <div class="roulette-bottom-bar">
 <button class="btn-chances-circle" id="btnInfo">?</button>
 <button class="btn-close-roulette" id="btnAction" disabled>Открыть</button>
+<button class="btn-skip" id="btnSkip" disabled>Скип</button>
 <div class="chances-popup" id="chancesPopup">
 <div class="chance-row rare">Rare <span id="chanceRare">0%</span></div>
 <div class="chance-row epic">Epic <span id="chanceEpic">0%</span></div>
@@ -558,7 +581,9 @@ const state={
     offersClaimed:false,
     user: null,
     idleActive: false,
-    riskAccepted: false
+    riskAccepted: false,
+    skipRequested: false,
+    spinTimers: []
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
@@ -605,8 +630,6 @@ function deleteCookie(name) {
 
 // ==========================================
 // ФЛАГ ПОДТВЕРЖДЕНИЯ РИСКОВ КЕЙСОВ (в cookie)
-// Ставится один раз при первой галочке — дальше на всех кейсах
-// кнопка "Купить" активна сразу, без чекбокса
 // ==========================================
 function getRiskFlag() {
     return getCookie('getleaf_risk_accepted') === 'true';
@@ -768,11 +791,11 @@ function renderCases() {
 // ЛОГИКА КЕЙСОВ И РУЛЕТКИ
 // ==========================================
 const modalRiskCheck = document.getElementById('modalRiskCheck');
-const modalRiskWrap = document.querySelector('.modal-checkbox-wrap');
 const modalConfirmBtn = document.getElementById('modalConfirmBtn');
 const rouletteOverlay = document.getElementById('rouletteOverlay');
 const rouletteStrip = document.getElementById('rouletteStrip');
 const btnAction = document.getElementById('btnAction');
+const btnSkip = document.getElementById('btnSkip');
 const btnInfo = document.getElementById('btnInfo');
 const chancesPopup = document.getElementById('chancesPopup');
 
@@ -787,35 +810,31 @@ function handleCaseClick(id, price, name) {
     document.getElementById('modalCaseName').textContent = `"${name}"`;
 
     if (state.riskAccepted) {
-        // Риски уже подтверждены ранее: чекбокс не показываем,
-        // кнопка "Купить" активна сразу
         modalRiskCheck.checked = true;
-        modalRiskWrap.style.display = 'none';
         modalConfirmBtn.disabled = false;
         modalConfirmBtn.classList.add('active');
         modalConfirmBtn.textContent = 'Купить';
     } else {
-        // Первый кейс: обычное подтверждение через галочку
         modalRiskCheck.checked = false;
-        modalRiskWrap.style.display = '';
         modalConfirmBtn.disabled = true;
         modalConfirmBtn.classList.remove('active');
         modalConfirmBtn.textContent = 'Вы не подтвердили';
     }
     document.getElementById('caseModal').classList.add('show');
 
-    // Догреваем картинки выбранного кейса, если фоновая загрузка до них еще не дошла
     (caseItems[id] || []).forEach(item => preloadImage(item.img));
 }
 
 modalRiskCheck.addEventListener('change',()=>{
     if(modalRiskCheck.checked){
-        // Первая галочка запоминается на год: дальше на всех кейсах
-        // подтверждение не требуется
         setRiskFlag();
-        modalConfirmBtn.disabled=false;modalConfirmBtn.classList.add('active');modalConfirmBtn.textContent='Купить';
+        modalConfirmBtn.disabled=false;
+        modalConfirmBtn.classList.add('active');
+        modalConfirmBtn.textContent='Купить';
     } else {
-        modalConfirmBtn.disabled=true;modalConfirmBtn.classList.remove('active');modalConfirmBtn.textContent='Вы не подтвердили';
+        modalConfirmBtn.disabled=true;
+        modalConfirmBtn.classList.remove('active');
+        modalConfirmBtn.textContent='Вы не подтвердили';
     }
 });
 
@@ -854,7 +873,7 @@ function getRandomItem(items) {
 function startIdleScroll() {
     const itemWidth = window.innerWidth <= 820 ? 100 : 130;
     const idleDistance = itemWidth * 30;
-    const idleDuration = 3 * 30; // 90 сек на проход (1 скин = 3 сек)
+    const idleDuration = 3 * 30;
     rouletteStrip.style.setProperty('--idle-distance', `${idleDistance}px`);
     rouletteStrip.style.setProperty('--idle-duration', `${idleDuration}s`);
     rouletteStrip.style.transition = 'none';
@@ -866,7 +885,6 @@ function startIdleScroll() {
 
 function stopIdleScroll() {
     if (!rouletteStrip.classList.contains('idle')) return;
-    // Фиксируем текущую позицию ленты в inline-стиле — с неё начнется спин
     const currentTransform = getComputedStyle(rouletteStrip).transform;
     rouletteStrip.classList.remove('idle');
     rouletteStrip.style.transition = 'none';
@@ -888,7 +906,7 @@ function getCurrentOffset() {
 }
 
 // ==========================================
-// ДОБАВЛЕНИЕ ЯЧЕЕК В КОНЕЦ ЛЕНТЫ (без пересборки и телепортов)
+// ДОБАВЛЕНИЕ ЯЧЕЕК В КОНЕЦ ЛЕНТЫ
 // ==========================================
 function ensureStripLength(n) {
     const items = caseItems[state.selectedCaseId] || [];
@@ -902,10 +920,7 @@ function ensureStripLength(n) {
 }
 
 // ==========================================
-// ПЛАВНАЯ ДОВОДКА В ЦЕНТР: ОДИН НЕПРЕРЫВНЫЙ ПЕРЕХОД
-// Длительность сокращена (максимум 0.45 с), чтобы кнопка продажи
-// появлялась практически сразу после попадания скина под линию
-// Возвращает длительность доводки в секундах
+// ПЛАВНАЯ ДОВОДКА В ЦЕНТР
 // ==========================================
 function settleToCenter(stopPos, centerPos) {
     const absDist = Math.abs(centerPos - stopPos);
@@ -921,6 +936,51 @@ function settleToCenter(stopPos, centerPos) {
     return dur;
 }
 
+// ==========================================
+// СБРОС ТАЙМЕРОВ СПИНА
+// ==========================================
+function clearSpinTimers() {
+    state.spinTimers.forEach(t => clearTimeout(t));
+    state.spinTimers = [];
+}
+
+// ==========================================
+// ФИНАЛИЗАЦИЯ СПИНА (общая для обычного и скипа)
+// ==========================================
+function finishSpin() {
+    clearSpinTimers();
+    state.skipRequested = false;
+    state.isSpinning = false;
+    btnAction.disabled = false;
+    btnAction.textContent = `Продать за ${state.currentWinItem.price} Gold`;
+    btnAction.style.background = '#3b5bdb';
+    btnAction.style.color = '#fff';
+    btnSkip.disabled = true;
+    btnSkip.classList.remove('active');
+}
+
+// ==========================================
+// КНОПКА СКИП
+// ==========================================
+btnSkip.addEventListener('click', () => {
+    if (!state.isSpinning || !btnSkip.classList.contains('active')) return;
+    state.skipRequested = true;
+    clearSpinTimers();
+
+    // Мгновенно ставим полосу на точный центр выигрышного скина
+    const containerWidth = document.querySelector('.roulette-container').offsetWidth;
+    const itemWidth = window.innerWidth <= 820 ? 100 : 130;
+    const centerOffset = containerWidth / 2;
+    const winLane = state.currentWinLane;
+    const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
+
+    rouletteStrip.style.transition = 'none';
+    rouletteStrip.style.transform = `translateX(-${exactCenter}px)`;
+    rouletteStrip.classList.remove('idle');
+
+    finishSpin();
+});
+
 modalConfirmBtn.addEventListener('click', async () => {
     if (modalConfirmBtn.disabled) return;
     document.getElementById('caseModal').classList.remove('show');
@@ -931,6 +991,8 @@ modalConfirmBtn.addEventListener('click', async () => {
     btnAction.textContent = 'Загрузка...';
     btnAction.style.background = '#3a4560';
     btnAction.style.color = '#8b98b5';
+    btnSkip.disabled = true;
+    btnSkip.classList.remove('active');
     rouletteOverlay.classList.add('show');
     chancesPopup.classList.remove('show');
     updateChancesUI();
@@ -948,6 +1010,8 @@ modalConfirmBtn.addEventListener('click', async () => {
     btnAction.textContent = 'Открыть';
     btnAction.style.background = '#3b5bdb';
     btnAction.style.color = '#fff';
+    btnSkip.disabled = true;
+    btnSkip.classList.remove('active');
 
     rouletteStrip.classList.remove('idle');
     rouletteStrip.style.transition = 'none';
@@ -968,10 +1032,14 @@ btnAction.addEventListener('click', () => {
     if (!state.isSpinning && btnAction.textContent === 'Открыть') {
         stopIdleScroll();
         state.isSpinning = true;
+        state.skipRequested = false;
         btnAction.disabled = true;
         btnAction.style.background = '#3a4560';
         btnAction.style.color = '#8b98b5';
         btnAction.textContent = 'Крутится...';
+        // Кнопка Скип становится активной во время прокрутки
+        btnSkip.disabled = false;
+        btnSkip.classList.add('active');
 
         const items = caseItems[state.selectedCaseId];
         const winIndex = getRandomItem(items);
@@ -982,26 +1050,20 @@ btnAction.addEventListener('click', () => {
         const itemWidth = window.innerWidth <= 820 ? 100 : 130;
         const centerOffset = containerWidth / 2;
 
-        // Спин стартует С ТЕКУЩЕЙ ПОЗИЦИИ ленты — без телепорта в начало
         const pCurrent = getCurrentOffset();
 
-        // Цель впереди по ходу движения: 3600–5000 px от текущего места
         const travel = 3600 + Math.random() * 1400;
         let winLane = Math.ceil((pCurrent + travel + centerOffset - itemWidth / 2) / itemWidth);
         if (winLane < 40) winLane = 40;
+        state.currentWinLane = winLane;
 
-        // Дописываем ячейки в конец, если запаса не хватает
         ensureStripLength(winLane + 8);
 
-        // Точный центр выигрышной ячейки под центральной линией
         const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
 
-        // Точка остановки основной прокрутки: случайное смещение внутри
-        // ячейки (±30% ширины) — до доводки выпавший скин не угадать
         const settleStart = exactCenter + (Math.random() * 0.6 - 0.3) * itemWidth;
         const settleEnd = exactCenter;
 
-        // Подмена картинок: выигрышный скин — в дорожку winLane
         const cells = rouletteStrip.children;
         for (let i = 0; i < cells.length; i++) {
             const img = cells[i].querySelector('img');
@@ -1010,30 +1072,17 @@ btnAction.addEventListener('click', () => {
 
         void rouletteStrip.offsetWidth;
 
-        // Основная прокрутка: резкий разгон и плавное торможение
         rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.05, 0.95, 0.1, 1)';
         rouletteStrip.style.transform = `translateX(-${settleStart}px)`;
 
-        const finishSpin = () => {
-            state.isSpinning = false;
-            btnAction.disabled = false;
-            btnAction.textContent = `Продать за ${winItem.price} Gold`;
-            btnAction.style.background = '#3b5bdb';
-            btnAction.style.color = '#fff';
-        };
-
-        setTimeout(() => {
+        const t1 = setTimeout(() => {
             const settleDur = settleToCenter(settleStart, settleEnd);
 
             if (settleDur === 0) {
-                // Полоса уже в центре — кнопка включается мгновенно
                 finishSpin();
                 return;
             }
 
-            // Кнопка появляется ровно в момент, когда полоса встала в центр
-            // (событие transitionend), без лишних таймерных задержек.
-            // Страховочный таймер — на случай, если браузер не сгенерировал событие.
             let done = false;
             const onEnd = (e) => {
                 if (e.target !== rouletteStrip || e.propertyName !== 'transform' || done) return;
@@ -1042,14 +1091,16 @@ btnAction.addEventListener('click', () => {
                 finishSpin();
             };
             rouletteStrip.addEventListener('transitionend', onEnd);
-            setTimeout(() => {
+            const t2 = setTimeout(() => {
                 if (!done) {
                     done = true;
                     rouletteStrip.removeEventListener('transitionend', onEnd);
                     finishSpin();
                 }
             }, settleDur * 1000 + 150);
+            state.spinTimers.push(t2);
         }, 9000);
+        state.spinTimers.push(t1);
     } else if (!state.isSpinning) {
         if (state.currentWinItem) {
             setBalance(state.balance + state.currentWinItem.price);
