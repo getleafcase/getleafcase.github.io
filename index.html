@@ -532,18 +532,24 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
         <div class="wheel-wrap">
             <svg class="wheel-svg" viewBox="0 0 100 100">
                 <defs>
+                    <!-- Градиент зоны: жёлтый край — оранжевый центр — жёлтый край.
+                         Координаты задаются из JS вдоль зоны -->
                     <linearGradient id="winGrad" gradientUnits="userSpaceOnUse">
                         <stop offset="0%" stop-color="#f5c542"/>
                         <stop offset="50%" stop-color="#ff7a1a"/>
                         <stop offset="100%" stop-color="#f5c542"/>
                     </linearGradient>
                 </defs>
-                <!-- Серый круг (проигрыш) -->
+                <!-- Серый круг (проигрыш). До выбора предметов — единственное,
+                     что видно на колесе -->
                 <circle cx="50" cy="50" r="45" fill="none" stroke="#3a4560" stroke-width="10"/>
-                <!-- Оранжевая дуга (шанс выигрыша) — центр зоны в нижней точке обода -->
+                <!-- Жёлто-оранжевая зона выигрыша. Рисуется после выбора ставки
+                     и цели, сцентрирована в нижней точке обода и делится
+                     вертикалью из центра на две половины -->
                 <circle id="wheelWinArc" cx="50" cy="50" r="45" fill="none" stroke="url(#winGrad)" stroke-width="10"
                         stroke-dasharray="0 283" stroke-linecap="butt"/>
-                <!-- Стрелка: в покое смотрит ВНИЗ на нижнюю точку обода -->
+                <!-- Стрелка: в покое смотрит ВНИЗ, на нижнюю точку обода —
+                     ровно на центр будущей зоны -->
                 <g id="wheelArrow" style="transform-origin:50px 50px">
                     <polygon points="50,94 45.5,83 54.5,83" fill="#f5c542"/>
                 </g>
@@ -1278,39 +1284,47 @@ const CIRC = 2 * Math.PI * 45;
 const R_RING = 45;
 
 // Накопительный угол стрелки: 0° = вниз (нижняя точка обода), по часовой.
+// Стрелка всегда докручивается вперёд — без сбросов и рывков.
 let upgArrowAngle = 0;
 
 // ==========================================
 // ОТРИСОВКА ОРАНЖЕВОЙ ЗОНЫ
-// Зона сцентрирована в НИЖНЕЙ точке обода (0.25*CIRC пути),
-// зазор (серый остаток) — в ВЕРХНЕЙ точке (0.75*CIRC пути).
-// Рисуем ЗАЗОР первым в dasharray: dash после него дотягивается
-// и до конца пути, и до его начала — круг закрашен целиком,
-// кроме зазора. Это устраняет обрезку дуги при шансах > ~75%.
+// До выбора предметов (chance = 0) — колесо ПОЛНОСТЬЮ СЕРОЕ.
+// После выбора — зона появляется СНИЗУ, сцентрированная на
+// вертикали из центра (нижняя точка обода = 0.25 пути),
+// и делится этой вертикалью ровно на две половины.
+// Градиент вдоль зоны: жёлтый край — оранжевый центр — жёлтый край.
+// Технически рисуется ЗАЗОР (серый остаток) в верхней точке:
+// жёлтая дуга после него дотягивается и до конца пути, и до его
+// начала — круг закрашен целиком, кроме зазора. Это устраняет
+// обрезку дуги при шансах > ~75%.
 // ==========================================
 function setWinArc(chance) {
     const L = CIRC * chance / 100;          // длина зоны
-    const GAP = Math.max(0, CIRC - L);      // длина зазора
+    const GAP = Math.max(0, CIRC - L);      // длина серого зазора
 
-    // Зазор центрируем в верхней точке обода
+    if (GAP < 0.5) {
+        // Шанс ~100%: сплошной круг без зазора
+        wheelWinArc.setAttribute('stroke-dasharray', `${CIRC} 0`);
+        wheelWinArc.setAttribute('stroke-dashoffset', '0');
+        // Запасной градиент (хорда зоны вырождается в точку)
+        winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '95');
+        winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '95');
+        return;
+    }
+
+    // Зазор центрируем в верхней точке обода (0.75*CIRC пути)
     const gs = 0.75 * CIRC - GAP / 2;
     wheelWinArc.setAttribute('stroke-dasharray', `${GAP} ${CIRC}`);
     wheelWinArc.setAttribute('stroke-dashoffset', `${-gs}`);
 
-    // Градиент вдоль хорды зоны: край — оранжевый центр — край
-    if (GAP < 0.5) {
-        // Зона почти полный круг: запасной горизонтальный градиент
-        winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '5');
-        winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '5');
-    } else {
-        // Левый край зоны — в позиции gs+GAP, правый — в gs (по модулю круга)
-        const aLeft = ((gs + GAP) / CIRC) * 2 * Math.PI;
-        const aRight = (gs / CIRC) * 2 * Math.PI;
-        const lx = 50 + R_RING * Math.cos(aLeft),  ly = 50 + R_RING * Math.sin(aLeft);
-        const rx = 50 + R_RING * Math.cos(aRight), ry = 50 + R_RING * Math.sin(aRight);
-        winGrad.setAttribute('x1', lx.toFixed(3)); winGrad.setAttribute('y1', ly.toFixed(3));
-        winGrad.setAttribute('x2', rx.toFixed(3)); winGrad.setAttribute('y2', ry.toFixed(3));
-    }
+    // Градиент вдоль хорды зоны: жёлтый край — оранжевый центр — жёлтый край
+    const aLeft = ((gs + GAP) / CIRC) * 2 * Math.PI;
+    const aRight = (gs / CIRC) * 2 * Math.PI;
+    const lx = 50 + R_RING * Math.cos(aLeft),  ly = 50 + R_RING * Math.sin(aLeft);
+    const rx = 50 + R_RING * Math.cos(aRight), ry = 50 + R_RING * Math.sin(aRight);
+    winGrad.setAttribute('x1', lx.toFixed(3)); winGrad.setAttribute('y1', ly.toFixed(3));
+    winGrad.setAttribute('x2', rx.toFixed(3)); winGrad.setAttribute('y2', ry.toFixed(3));
 }
 
 // Отрисовка инвентарей
@@ -1409,6 +1423,7 @@ function updateUpgraderUI() {
         upgBtn.classList.add('active');
         upgBtn.disabled = false;
     } else {
+        // До выбора предметов — колесо полностью серое
         upgWinInfo.textContent = '—';
         upgChanceInfo.textContent = '—';
         wheelChance.textContent = '0%';
@@ -1420,9 +1435,10 @@ function updateUpgraderUI() {
 
 // ==========================================
 // ВРАЩЕНИЕ СТРЕЛКИ
-// 0° = стрелка смотрит ВНИЗ. Зона симметрична вокруг 0°,
+// 0° = стрелка смотрит ВНИЗ на нижнюю точку обода.
+// Зона симметрична вокруг 0° (делится вертикалью из центра),
 // серый остаток — симметричен вокруг 180° (верх).
-// Корректно работает при ЛЮБОМ шансе, включая > 50%.
+// Корректно работает при ЛЮБОМ шансе, включая > 50% и ~100%.
 // willWin передаётся СНАРУЖИ — угол гарантированно
 // совпадает с результатом.
 // ==========================================
