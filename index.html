@@ -532,8 +532,6 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
         <div class="wheel-wrap">
             <svg class="wheel-svg" viewBox="0 0 100 100">
                 <defs>
-                    <!-- Градиент зоны: край жёлтый — середина оранжевая — край жёлтый.
-                         Координаты (userSpaceOnUse) задаются из JS вдоль зоны -->
                     <linearGradient id="winGrad" gradientUnits="userSpaceOnUse">
                         <stop offset="0%" stop-color="#f5c542"/>
                         <stop offset="50%" stop-color="#ff7a1a"/>
@@ -568,10 +566,10 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
         <button class="upg-collect-btn" id="upgCollectBtn">Забрать</button>
     </div>
 
-    <!-- Инвентарь 2 — ЦЕЛЬ -->
+    <!-- Инвентарь 2 — ЦЕЛЬ: любые скины, шанс любой -->
     <div class="inv-panel">
         <h3>Инвентарь 2 · Цель</h3>
-        <div class="inv-hint">Скины из кейсов, цена &gt; ставки</div>
+        <div class="inv-hint">Любой скин из кейсов — шанс любой</div>
         <div class="inv-grid" id="invTargetGrid"></div>
     </div>
 
@@ -1276,31 +1274,30 @@ const winGrad = document.getElementById('winGrad');
 
 // Точная длина окружности колеса (r = 45)
 const CIRC = 2 * Math.PI * 45;
-// Радиус обода и центр в координатах SVG
+// Радиус обода в координатах SVG
 const R_RING = 45;
 
 // Накопительный угол стрелки: 0° = вниз (нижняя точка обода), по часовой.
-// Стрелка всегда докручивается вперёд — без сбросов и рывков.
 let upgArrowAngle = 0;
 
 // ==========================================
 // ОТРИСОВКА ОРАНЖЕВОЙ ЗОНЫ
-// Зона СИММЕТРИЧНА относительно нижней точки обода
-// (пересечение вертикали снизу). Градиент вдоль зоны:
-// левый край жёлтый — центр оранжевый — правый край жёлтый
+// Зона СИММЕТРИЧНА относительно нижней точки обода.
+// Градиент вдоль зоны: левый край жёлтый — центр
+// оранжевый — правый край жёлтый
 // ==========================================
 function setWinArc(chance) {
     const L = CIRC * chance / 100;
     wheelWinArc.setAttribute('stroke-dasharray', `${L} ${CIRC}`);
 
-    // Позиция начала дуги: нижняя точка находится на CIRC/4 пути
-    // (SVG-окружность начинается с 3 часов и идёт по часовой)
+    // Позиция начала дуги: нижняя точка лежит на CIRC/4 пути
+    // (SVG-окружность стартует с 3 часов и идёт по часовой)
     const s0 = CIRC / 4 - L / 2;
     wheelWinArc.setAttribute('stroke-dashoffset', `${-s0}`);
 
     // Градиент вдоль хорды зоны: от левого края (s0) к правому (s1)
     if (L < 0.5 || L > CIRC - 0.5) {
-        // Пустая или полная зона — простой горизонтальный градиент
+        // Пустая или почти полная зона — запасной горизонтальный градиент
         winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '95');
         winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '95');
     } else {
@@ -1308,8 +1305,15 @@ function setWinArc(chance) {
         const a1 = ((s0 + L) / CIRC) * 2 * Math.PI;
         const p0x = 50 + R_RING * Math.cos(a0), p0y = 50 + R_RING * Math.sin(a0);
         const p1x = 50 + R_RING * Math.cos(a1), p1y = 50 + R_RING * Math.sin(a1);
-        winGrad.setAttribute('x1', p0x.toFixed(3)); winGrad.setAttribute('y1', p0y.toFixed(3));
-        winGrad.setAttribute('x2', p1x.toFixed(3)); winGrad.setAttribute('y2', p1y.toFixed(3));
+        const chord = Math.hypot(p1x - p0x, p1y - p0y);
+        if (chord < 2) {
+            // Хорда вырожденная (зона почти полный круг) — запасной градиент
+            winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '95');
+            winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '95');
+        } else {
+            winGrad.setAttribute('x1', p0x.toFixed(3)); winGrad.setAttribute('y1', p0y.toFixed(3));
+            winGrad.setAttribute('x2', p1x.toFixed(3)); winGrad.setAttribute('y2', p1y.toFixed(3));
+        }
     }
 }
 
@@ -1344,12 +1348,8 @@ function renderUpgraderInventory() {
         invBetGrid.appendChild(empty);
     }
 
-    // Инвентарь 2 — цель (цена > цены ставки)
-    const betPrice = state.upgBet ? state.upgBet.price : 0;
-    let targetCount = 0;
+    // Инвентарь 2 — цель: ЛЮБЫЕ скины, без фильтра по цене
     allSkins.forEach((skin) => {
-        if (skin.price <= betPrice) return;
-        targetCount++;
         const el = document.createElement('div');
         el.className = 'inv-item';
         if (state.upgTarget && state.upgTarget.name === skin.name && state.upgTarget.price === skin.price) {
@@ -1364,12 +1364,6 @@ function renderUpgraderInventory() {
         el.onclick = () => selectUpgTarget(skin);
         invTargetGrid.appendChild(el);
     });
-    if (targetCount === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'inv-empty';
-        empty.textContent = 'Нет скинов дороже ставки';
-        invTargetGrid.appendChild(empty);
-    }
 }
 
 // Выбор ставки
@@ -1377,20 +1371,14 @@ function selectUpgBet(skin) {
     if (state.upgSpinning) return;
     if (state.upgPendingWin) return;
     state.upgBet = skin;
-    if (state.upgTarget && state.upgTarget.price <= skin.price) {
-        state.upgTarget = null;
-    }
+    // Цель не сбрасываем — шанс может быть любым, в любую сторону
     updateUpgraderUI();
 }
 
-// Выбор цели
+// Выбор цели — без ограничений по цене, шанс любой
 function selectUpgTarget(skin) {
     if (state.upgSpinning) return;
     if (state.upgPendingWin) return;
-    if (state.upgBet && skin.price <= state.upgBet.price) {
-        showToast('Цель должна быть дороже ставки');
-        return;
-    }
     state.upgTarget = skin;
     updateUpgraderUI();
 }
@@ -1405,8 +1393,15 @@ function updateUpgraderUI() {
     upgBetInfo.textContent = bet ? `${bet.price} 🪙` : '—';
     upgTargetInfo.textContent = target ? `${target.price} 🪙` : '—';
 
+    // Пока крутится или ждёт «Забрать» — кнопка серая и неактивная
+    if (state.upgSpinning || state.upgPendingWin) {
+        upgBtn.classList.remove('active');
+        upgBtn.disabled = true;
+        return;
+    }
+
     if (bet && target) {
-        // Шанс может быть любым: bet / (bet + target)
+        // Шанс любой: bet / (bet + target), в любую сторону
         const chance = bet.price / (bet.price + target.price) * 100;
         const winSum = bet.price + target.price;
         upgWinInfo.textContent = `${winSum} 🪙`;
@@ -1431,17 +1426,18 @@ function updateUpgraderUI() {
 // ВРАЩЕНИЕ СТРЕЛКИ
 // 0° = стрелка смотрит ВНИЗ на нижнюю точку обода.
 // Оранжевая зона сцентрирована там же: 0° ± chance*1.8°.
+// Работает и при шансах выше 50%.
 // willWin передаётся СНАРУЖИ — угол гарантированно
 // совпадает с результатом.
 // ==========================================
 function spinUpgWheel(chance, willWin) {
-    const halfZone = chance * 1.8; // половина зоны в градусах (chance% от 360/2)
+    const halfZone = chance * 1.8; // половина зоны в градусах
     let targetAngle;
     if (willWin) {
         // Внутри зоны, симметрично вокруг 0° (низ)
         targetAngle = -halfZone + Math.random() * (2 * halfZone);
     } else {
-        // Вне зоны: от края зоны до 360° - края зоны
+        // Вне зоны: между краями зоны
         targetAngle = halfZone + Math.random() * (360 - 2 * halfZone);
     }
 
@@ -1455,8 +1451,7 @@ function spinUpgWheel(chance, willWin) {
     wheelArrow.style.transform = `rotate(${upgArrowAngle}deg)`;
 }
 
-// Плавный возврат стрелки в исходное положение (вниз) —
-// всегда докручиванием вперёд, без рывка назад
+// Плавный возврат стрелки вниз — докручиванием вперёд, без рывка
 function resetArrowToBottom() {
     const currentMod = ((upgArrowAngle % 360) + 360) % 360;
     if (currentMod === 0) return;
@@ -1478,6 +1473,7 @@ upgBtn.addEventListener('click', () => {
     }
 
     state.upgSpinning = true;
+    // Блокируем кнопку на время спина — серая, неактивная
     upgBtn.disabled = true;
     upgBtn.classList.remove('active');
     upgResult.textContent = '';
@@ -1497,6 +1493,7 @@ upgBtn.addEventListener('click', () => {
             state.upgSpinning = false;
             if (willWin) {
                 state.upgPendingWin = { bet, target };
+                // Кнопка остаётся серой до нажатия «Забрать»
                 upgResult.textContent = `Выигрыш! ${target.name} (+${bet.price + target.price} 🪙)`;
                 upgResult.className = 'upg-result win';
                 upgCollectBtn.classList.add('show');
@@ -1508,7 +1505,6 @@ upgBtn.addEventListener('click', () => {
                 updateUpgraderUI();
             }
             // Возвращаем стрелку вниз — перед следующей прокруткой
-            // она снова смотрит вниз, без рывка
             setTimeout(resetArrowToBottom, 900);
         }, 4100);
     });
@@ -1518,14 +1514,14 @@ upgBtn.addEventListener('click', () => {
 upgCollectBtn.addEventListener('click', () => {
     if (!state.upgPendingWin) return;
     const { bet, target } = state.upgPendingWin;
-    setBalance(state.balance + bet.price + target.price);
-    playGoldAnim(bet.price + target.price);
+    // Сначала снимаем ожидание — «Улучшить» снова станет активной
     state.upgPendingWin = null;
     upgCollectBtn.classList.remove('show');
+    setBalance(state.balance + bet.price + target.price);
+    playGoldAnim(bet.price + target.price);
     upgResult.textContent = `Забрано ${bet.price + target.price} 🪙`;
     upgResult.className = 'upg-result win';
-    state.upgBet = null;
-    state.upgTarget = null;
+    // Ставка и цель остаются выбранными — кнопка снова жёлтая
     updateUpgraderUI();
 });
 
