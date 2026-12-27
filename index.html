@@ -177,6 +177,232 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     animation: idleScroll var(--idle-duration, 90s) linear infinite alternate;
 }
 
+/* ================= АПГРЕЙДЕР ================= */
+.upgrader-section{
+    margin-top:60px;
+    border-top:1px solid #26324d;
+    padding-top:40px;
+}
+.upgrader-title{
+    text-align:center;
+    font-size:clamp(20px,4vw,28px);
+    font-weight:800;
+    margin-bottom:30px;
+    color:#fff;
+}
+.upgrader-wrap{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    gap:20px;
+    max-width:1000px;
+    margin:0 auto;
+    align-items:start;
+}
+.inv-panel{
+    background:#151d31;
+    border:1px solid #26324d;
+    border-radius:16px;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    min-height:320px;
+}
+.inv-panel h3{
+    font-size:14px;
+    font-weight:800;
+    color:#f5c542;
+    text-align:center;
+    margin-bottom:10px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+}
+.inv-panel .inv-hint{
+    font-size:11px;
+    color:#9ca3af;
+    text-align:center;
+    margin-bottom:10px;
+}
+.inv-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(86px,1fr));
+    gap:8px;
+    overflow-y:auto;
+    max-height:340px;
+    padding-right:4px;
+}
+.inv-grid::-webkit-scrollbar{width:6px}
+.inv-grid::-webkit-scrollbar-track{background:#0f1626;border-radius:3px}
+.inv-grid::-webkit-scrollbar-thumb{background:#3b5bdb;border-radius:3px}
+.inv-item{
+    background:#0f1626;
+    border:2px solid #26324d;
+    border-radius:10px;
+    padding:6px;
+    text-align:center;
+    cursor:pointer;
+    transition:.15s;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+}
+.inv-item:hover{
+    border-color:#3b5bdb;
+    transform:translateY(-2px);
+}
+.inv-item.selected{
+    border-color:#f5c542;
+    box-shadow:0 0 12px rgba(245,197,66,.4);
+}
+.inv-item.disabled{
+    opacity:.4;
+    cursor:not-allowed;
+}
+.inv-item img{
+    width:60px;
+    height:44px;
+    object-fit:contain;
+}
+.inv-item .inv-name{
+    font-size:10px;
+    color:#cbd5e1;
+    line-height:1.2;
+    min-height:24px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+}
+.inv-item .inv-price{
+    font-size:11px;
+    font-weight:800;
+    color:#f5c542;
+}
+.inv-item .inv-rarity{
+    font-size:9px;
+    font-weight:700;
+    text-transform:uppercase;
+    padding:1px 6px;
+    border-radius:4px;
+}
+.inv-item .inv-rarity.rare{background:#1e3a8a;color:#93c5fd}
+.inv-item .inv-rarity.epic{background:#6d28d9;color:#ddd6fe}
+.inv-item .inv-rarity.legendary{background:#be185d;color:#fbcfe8}
+.inv-item .inv-rarity.arcane{background:#991b1b;color:#fecaca}
+
+/* Центр — колесо */
+.upgrader-center{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+}
+.wheel-wrap{
+    position:relative;
+    width:180px;
+    height:180px;
+}
+.wheel-svg{
+    width:100%;
+    height:100%;
+    transform:rotate(-90deg);
+}
+.wheel-arrow{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    font-size:48px;
+    color:#fff;
+    pointer-events:none;
+    text-shadow:0 0 20px rgba(245,197,66,.8);
+    transition:none;
+    z-index:5;
+}
+.wheel-center{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+    pointer-events:none;
+    z-index:4;
+}
+.wheel-chance{
+    font-size:20px;
+    font-weight:900;
+    color:#f5c542;
+}
+.wheel-chance-label{
+    font-size:10px;
+    color:#9ca3af;
+    text-transform:uppercase;
+}
+.upg-info{
+    background:#151d31;
+    border:1px solid #26324d;
+    border-radius:12px;
+    padding:10px 14px;
+    text-align:center;
+    min-width:220px;
+}
+.upg-info-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    margin-bottom:4px;
+}
+.upg-info-row:last-child{margin-bottom:0}
+.upg-info-row .k{color:#9ca3af}
+.upg-info-row .v{color:#e5e7eb;font-weight:700}
+.upg-info-row .v.gold{color:#f5c542}
+.upg-info-row .v.green{color:#22c55e}
+.upg-info-row .v.red{color:#ef4444}
+.upg-btn{
+    width:100%;
+    padding:14px 28px;
+    font-size:16px;
+    font-weight:800;
+    border:none;
+    border-radius:12px;
+    cursor:not-allowed;
+    background:#3a4560;
+    color:#8b98b5;
+    transition:.2s;
+}
+.upg-btn.active{
+    background:linear-gradient(135deg,#f5c542,#e0a800);
+    color:#1a1a1a;
+    cursor:pointer;
+}
+.upg-btn.active:hover{
+    background:linear-gradient(135deg,#ffd86a,#f5c542);
+    transform:translateY(-2px);
+}
+.upg-result{
+    text-align:center;
+    font-size:14px;
+    min-height:20px;
+    font-weight:700;
+}
+.upg-result.win{color:#22c55e}
+.upg-result.lose{color:#ef4444}
+.upg-collect-btn{
+    display:none;
+    width:100%;
+    padding:14px 28px;
+    font-size:16px;
+    font-weight:800;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    background:#16a34a;
+    color:#fff;
+    transition:.2s;
+}
+.upg-collect-btn.show{display:block}
+.upg-collect-btn:hover{background:#22c55e;transform:translateY(-2px)}
+
 /* ================= МОБИЛЬНАЯ АДАПТАЦИЯ ================= */
 @media(max-width:820px){
     header{flex-direction:column;align-items:stretch;padding:12px 16px}
@@ -197,6 +423,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .card{padding:24px 18px}
     .hero-sub{margin-bottom:28px}
     .offers{gap:12px}
+    .upgrader-wrap{grid-template-columns:1fr;gap:16px}
+    .wheel-wrap{width:160px;height:160px}
 }
 @media(max-width:600px){
     .cases-grid{grid-template-columns:repeat(2,1fr)}
@@ -211,6 +439,10 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .toast{width:calc(100% - 24px);font-size:14px;padding:14px 16px}
     .gold-anim{font-size:36px}
     .hero-title{font-size:26px}
+    .inv-grid{max-height:240px}
+    .inv-item img{width:50px;height:38px}
+    .inv-item .inv-name{font-size:9px;min-height:20px}
+    .inv-item .inv-price{font-size:10px}
 }
 @media(max-width:400px){
     .cases-grid{grid-template-columns:1fr}
@@ -293,6 +525,61 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <h2 class="cases-title">Кейсы</h2>
 <div class="cases-grid" id="casesGrid"></div>
 </div>
+
+<!-- ================= АПГРЕЙДЕР ================= -->
+<div class="upgrader-section">
+<h2 class="upgrader-title">Апгрейдер скинов</h2>
+<div class="upgrader-wrap">
+
+    <!-- Инвентарь 1 — СТАВКА -->
+    <div class="inv-panel">
+        <h3>Инвентарь 1 · Ставка</h3>
+        <div class="inv-hint">Скины из кейсов, цена ≤ баланса</div>
+        <div class="inv-grid" id="invBetGrid"></div>
+    </div>
+
+    <!-- Центр — колесо -->
+    <div class="upgrader-center">
+        <div class="wheel-wrap">
+            <svg class="wheel-svg" viewBox="0 0 100 100">
+                <!-- Серый круг (проигрыш) -->
+                <circle cx="50" cy="50" r="45" fill="none" stroke="#3a4560" stroke-width="10"/>
+                <!-- Оранжевая дуга (шанс выигрыша) — рисуется динамически -->
+                <circle id="wheelWinArc" cx="50" cy="50" r="45" fill="none" stroke="#f5c542" stroke-width="10"
+                        stroke-dasharray="0 283" stroke-linecap="butt"/>
+                <!-- Стрелка (вращается) -->
+                <g id="wheelArrow" style="transform-origin:50px 50px">
+                    <polygon points="50,8 47,16 53,16" fill="#fff"/>
+                </g>
+            </svg>
+            <div class="wheel-center">
+                <div class="wheel-chance" id="wheelChance">0%</div>
+                <div class="wheel-chance-label">шанс</div>
+            </div>
+        </div>
+
+        <div class="upg-info">
+            <div class="upg-info-row"><span class="k">Ставка</span><span class="v gold" id="upgBetInfo">—</span></div>
+            <div class="upg-info-row"><span class="k">Цель</span><span class="v gold" id="upgTargetInfo">—</span></div>
+            <div class="upg-info-row"><span class="k">Выигрыш</span><span class="v green" id="upgWinInfo">—</span></div>
+            <div class="upg-info-row"><span class="k">Шанс</span><span class="v" id="upgChanceInfo">—</span></div>
+        </div>
+
+        <button class="upg-btn" id="upgBtn" disabled>Улучшить</button>
+        <div class="upg-result" id="upgResult"></div>
+        <button class="upg-collect-btn" id="upgCollectBtn">Забрать</button>
+    </div>
+
+    <!-- Инвентарь 2 — ЦЕЛЬ -->
+    <div class="inv-panel">
+        <h3>Инвентарь 2 · Цель</h3>
+        <div class="inv-hint">Скины из кейсов, цена &gt; ставки</div>
+        <div class="inv-grid" id="invTargetGrid"></div>
+    </div>
+
+</div>
+</div>
+
 </section>
 
 <section class="screen" id="screen-login">
@@ -553,6 +840,10 @@ const caseItems = {
     ]
 };
 
+// Все скины из всех кейсов — для апгрейдера
+const allSkins = [];
+Object.values(caseItems).forEach(arr => arr.forEach(s => allSkins.push(s)));
+
 const state={
     balance:0, registered:false, visitedOffers:new Set(), pendingPromo:null,
     usedPromos:new Set(), selectedCaseId:null,
@@ -561,32 +852,32 @@ const state={
     offersClaimed:false,
     user: null,
     idleActive: false,
-    riskAccepted: false
+    riskAccepted: false,
+    // Апгрейдер
+    upgBet: null,
+    upgTarget: null,
+    upgSpinning: false,
+    upgPendingWin: null
 };
 
 const W_MIN=3, W_MAX_UNREG=25;
 
 // ==========================================
-// КЭШ КАРТИНОК В ПАМЯТИ УСТРОЙСТВА
+// КЭШ КАРТИНОК
 // ==========================================
 const imageCache = new Map();
-
 function preloadImage(url) {
     if (imageCache.has(url)) return imageCache.get(url);
     const img = new Image();
-    const promise = new Promise(res => {
-        img.onload = img.onerror = () => res();
-    });
+    const promise = new Promise(res => { img.onload = img.onerror = () => res(); });
     img.src = url;
     const entry = { img, promise };
     imageCache.set(url, entry);
     return entry;
 }
-
 function preloadAllCases() {
     casesData.forEach(c => (caseItems[c.id] || []).forEach(item => preloadImage(item.img)));
 }
-
 window.addEventListener('load', () => setTimeout(preloadAllCases, 300));
 
 // ==========================================
@@ -596,37 +887,28 @@ function setCookie(name, value, days = 365) {
     const expires = new Date(Date.now() + days * 864e5).toUTCString();
     document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
 }
-
 function getCookie(name) {
     const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
     return match ? decodeURIComponent(match[1]) : null;
 }
-
 function deleteCookie(name) {
     document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
 }
 
 // ==========================================
-// ФЛАГ ПОДТВЕРЖДЕНИЯ РИСКОВ КЕЙСОВ (в cookie)
+// ФЛАГ РИСКА
 // ==========================================
-function getRiskFlag() {
-    return getCookie('getleaf_risk_accepted') === 'true';
-}
-
-function setRiskFlag() {
-    setCookie('getleaf_risk_accepted', 'true', 365);
-    state.riskAccepted = true;
-}
+function getRiskFlag() { return getCookie('getleaf_risk_accepted') === 'true'; }
+function setRiskFlag() { setCookie('getleaf_risk_accepted', 'true', 365); state.riskAccepted = true; }
 
 // ==========================================
-// ТРЁХЗНАЧНЫЙ ФЛАГ ВЫВОДА (в cookie)
+// ТРЁХЗНАЧНЫЙ ФЛАГ ВЫВОДА
 // ==========================================
 function getWithdrawStatus() {
     const v = getCookie('getleaf_withdraw_status');
     if (v === 'none' || v === 'true' || v === 'false') return v;
     return 'false';
 }
-
 function setWithdrawStatus(status) {
     state.withdrawStatus = status;
     setCookie('getleaf_withdraw_status', status, 365);
@@ -634,21 +916,13 @@ function setWithdrawStatus(status) {
 }
 
 // ==========================================
-// 4 ФЛАГА ЗАДАНИЙ (в cookie)
+// 4 ФЛАГА ЗАДАНИЙ
 // ==========================================
-function getOfferFlag(app) {
-    return getCookie('getleaf_offer_' + app) === 'true';
-}
-
-function setOfferFlag(app, val) {
-    setCookie('getleaf_offer_' + app, val ? 'true' : 'false', 365);
-}
-
+function getOfferFlag(app) { return getCookie('getleaf_offer_' + app) === 'true'; }
+function setOfferFlag(app, val) { setCookie('getleaf_offer_' + app, val ? 'true' : 'false', 365); }
 function countOfferFlags() {
     let c = 0;
-    ['black', 'weplay', 'toptop', 'tiktok'].forEach(app => {
-        if (getOfferFlag(app)) c++;
-    });
+    ['black', 'weplay', 'toptop', 'tiktok'].forEach(app => { if (getOfferFlag(app)) c++; });
     return c;
 }
 
@@ -658,18 +932,12 @@ function countOfferFlags() {
 function updateDownloadUI() {
     const checkDownloadBtn = document.getElementById('checkDownload');
     const offers = document.querySelectorAll('.offer');
-
     offers.forEach(offer => {
         const app = offer.dataset.app;
-        if (getOfferFlag(app)) {
-            offer.classList.add('visited');
-        } else {
-            offer.classList.remove('visited');
-        }
+        if (getOfferFlag(app)) offer.classList.add('visited');
+        else offer.classList.remove('visited');
     });
-
     const count = countOfferFlags();
-
     if (state.withdrawStatus === 'true') {
         checkDownloadBtn.style.display = 'block';
         checkDownloadBtn.disabled = true;
@@ -678,11 +946,8 @@ function updateDownloadUI() {
         checkDownloadBtn.style.opacity = '0.5';
         return;
     }
-
     if (count === 4) {
-        if (state.withdrawStatus === 'false') {
-            setWithdrawStatus('none');
-        }
+        if (state.withdrawStatus === 'false') setWithdrawStatus('none');
         checkDownloadBtn.style.display = 'block';
         checkDownloadBtn.disabled = false;
         checkDownloadBtn.classList.add('ready');
@@ -698,21 +963,17 @@ function updateDownloadUI() {
 }
 
 // ==========================================
-// СОХРАНЕНИЕ БАЛАНСА
+// БАЛАНС
 // ==========================================
 function saveBalance() {
     localStorage.setItem('getleaf_guest_balance', state.balance);
     setCookie('getleaf_guest_balance', state.balance, 365);
 }
-
 function loadBalance() {
     const ls = localStorage.getItem('getleaf_guest_balance');
     const ck = getCookie('getleaf_guest_balance');
     const val = ls !== null ? parseInt(ls) : (ck !== null ? parseInt(ck) : 0);
-    if (!isNaN(val)) {
-        state.balance = val;
-        balanceValue.textContent = val;
-    }
+    if (!isNaN(val)) { state.balance = val; balanceValue.textContent = val; }
 }
 
 const screens=document.querySelectorAll('.screen');
@@ -720,22 +981,17 @@ function showScreen(id){
     screens.forEach(s=>s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     window.scrollTo({top:0,behavior:'smooth'});
-
     const balanceCard = document.querySelector('.balance-card');
-    if (id === 'screen-home') {
-        balanceCard.classList.remove('hidden');
-    } else {
-        balanceCard.classList.add('hidden');
-    }
+    if (id === 'screen-home') balanceCard.classList.remove('hidden');
+    else balanceCard.classList.add('hidden');
 }
 const balanceValue=document.getElementById('balanceValue');
-function setBalance(v){state.balance=v;balanceValue.textContent=v;validateWithdraw();saveBalance()}
+function setBalance(v){state.balance=v;balanceValue.textContent=v;validateWithdraw();saveBalance();updateUpgraderUI()}
 const toast=document.getElementById('toast');let toastTimer=null;
 function showToast(text, isBlue=false){
     toast.textContent=text;
     toast.classList.add('show');
-    if(isBlue) toast.classList.add('blue');
-    else toast.classList.remove('blue');
+    if(isBlue) toast.classList.add('blue'); else toast.classList.remove('blue');
     clearTimeout(toastTimer);
     toastTimer=setTimeout(()=>toast.classList.remove('show'),3000);
 }
@@ -777,15 +1033,11 @@ const btnInfo = document.getElementById('btnInfo');
 const chancesPopup = document.getElementById('chancesPopup');
 
 function handleCaseClick(id, price, name) {
-    if (disabledCases.includes(id)) {
-        showToast('Временно не доступно');
-        return;
-    }
+    if (disabledCases.includes(id)) { showToast('Временно не доступно'); return; }
     if(state.balance < price){ showToast('Не хватает Gold'); return; }
     state.selectedCaseId = id;
     state.selectedCasePrice = price;
     document.getElementById('modalCaseName').textContent = `"${name}"`;
-
     if (state.riskAccepted) {
         modalRiskCheck.checked = true;
         modalConfirmBtn.disabled = false;
@@ -798,7 +1050,6 @@ function handleCaseClick(id, price, name) {
         modalConfirmBtn.textContent = 'Вы не подтвердили';
     }
     document.getElementById('caseModal').classList.add('show');
-
     (caseItems[id] || []).forEach(item => preloadImage(item.img));
 }
 
@@ -814,7 +1065,6 @@ modalRiskCheck.addEventListener('change',()=>{
         modalConfirmBtn.textContent='Вы не подтвердили';
     }
 });
-
 document.getElementById('modalBackBtn').addEventListener('click', () => {
     document.getElementById('caseModal').classList.remove('show');
 });
@@ -824,9 +1074,7 @@ function updateChancesUI() {
     if (!items) return;
     let totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
     let sums = { rare: 0, epic: 0, legendary: 0, arcane: 0 };
-    items.forEach(item => {
-        sums[item.rarity] += item.weight;
-    });
+    items.forEach(item => { sums[item.rarity] += item.weight; });
     const percent = (val) => ((val / totalWeight) * 100).toFixed(2) + '%';
     document.getElementById('chanceRare').textContent = percent(sums.rare);
     document.getElementById('chanceEpic').textContent = percent(sums.epic);
@@ -845,7 +1093,7 @@ function getRandomItem(items) {
 }
 
 // ==========================================
-// ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ ЛЕНТЫ (CSS-анимация, плавно)
+// IDLE ДВИЖЕНИЕ
 // ==========================================
 function startIdleScroll() {
     const itemWidth = window.innerWidth <= 820 ? 100 : 130;
@@ -859,7 +1107,6 @@ function startIdleScroll() {
     state.idleActive = true;
     void rouletteStrip.offsetWidth;
 }
-
 function stopIdleScroll() {
     if (!rouletteStrip.classList.contains('idle')) return;
     const currentTransform = getComputedStyle(rouletteStrip).transform;
@@ -868,10 +1115,6 @@ function stopIdleScroll() {
     rouletteStrip.style.transform = currentTransform;
     state.idleActive = false;
 }
-
-// ==========================================
-// ЧТЕНИЕ ТЕКУЩЕЙ ПОЗИЦИИ ЛЕНТЫ (px, положительное число)
-// ==========================================
 function getCurrentOffset() {
     const t = getComputedStyle(rouletteStrip).transform;
     if (!t || t === 'none') return 0;
@@ -881,10 +1124,6 @@ function getCurrentOffset() {
     }
     return 0;
 }
-
-// ==========================================
-// ДОБАВЛЕНИЕ ЯЧЕЕК В КОНЕЦ ЛЕНТЫ
-// ==========================================
 function ensureStripLength(n) {
     const items = caseItems[state.selectedCaseId] || [];
     while (rouletteStrip.children.length < n) {
@@ -895,18 +1134,9 @@ function ensureStripLength(n) {
         rouletteStrip.appendChild(el);
     }
 }
-
-// ==========================================
-// ПЛАВНАЯ ДОВОДКА В ЦЕНТР
-// ==========================================
 function settleToCenter(stopPos, centerPos) {
     const absDist = Math.abs(centerPos - stopPos);
-
-    if (absDist < 0.5) {
-        rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
-        return 0;
-    }
-
+    if (absDist < 0.5) { rouletteStrip.style.transform = `translateX(-${centerPos}px)`; return 0; }
     const dur = Math.min(0.45, Math.max(0.15, 0.15 + absDist / 400));
     rouletteStrip.style.transition = `transform ${dur}s cubic-bezier(0.1, 0.7, 0.3, 1)`;
     rouletteStrip.style.transform = `translateX(-${centerPos}px)`;
@@ -916,9 +1146,7 @@ function settleToCenter(stopPos, centerPos) {
 modalConfirmBtn.addEventListener('click', async () => {
     if (modalConfirmBtn.disabled) return;
     document.getElementById('caseModal').classList.remove('show');
-
     const items = caseItems[state.selectedCaseId] || [];
-
     btnAction.disabled = true;
     btnAction.textContent = 'Загрузка...';
     btnAction.style.background = '#3a4560';
@@ -926,21 +1154,17 @@ modalConfirmBtn.addEventListener('click', async () => {
     rouletteOverlay.classList.add('show');
     chancesPopup.classList.remove('show');
     updateChancesUI();
-
     await Promise.race([
         Promise.all(items.map(i => preloadImage(i.img).promise)),
         new Promise(res => setTimeout(res, 4000))
     ]);
-
     setBalance(state.balance - state.selectedCasePrice);
     playGoldAnim(-state.selectedCasePrice);
-
     state.isSpinning = false;
     btnAction.disabled = false;
     btnAction.textContent = 'Открыть';
     btnAction.style.background = '#3b5bdb';
     btnAction.style.color = '#fff';
-
     rouletteStrip.classList.remove('idle');
     rouletteStrip.style.transition = 'none';
     rouletteStrip.style.transform = 'translateX(0px)';
@@ -952,7 +1176,6 @@ modalConfirmBtn.addEventListener('click', async () => {
         el.innerHTML = `<img src="${item.img}" loading="eager" decoding="async">`;
         rouletteStrip.appendChild(el);
     }
-
     startIdleScroll();
 });
 
@@ -964,40 +1187,29 @@ btnAction.addEventListener('click', () => {
         btnAction.style.background = '#3a4560';
         btnAction.style.color = '#8b98b5';
         btnAction.textContent = 'Крутится...';
-
         const items = caseItems[state.selectedCaseId];
         const winIndex = getRandomItem(items);
         const winItem = items[winIndex];
         state.currentWinItem = winItem;
-
         const containerWidth = document.querySelector('.roulette-container').offsetWidth;
         const itemWidth = window.innerWidth <= 820 ? 100 : 130;
         const centerOffset = containerWidth / 2;
-
         const pCurrent = getCurrentOffset();
-
         const travel = 3600 + Math.random() * 1400;
         let winLane = Math.ceil((pCurrent + travel + centerOffset - itemWidth / 2) / itemWidth);
         if (winLane < 40) winLane = 40;
-
         ensureStripLength(winLane + 8);
-
         const exactCenter = (winLane * itemWidth) + (itemWidth / 2) - centerOffset;
-
         const settleStart = exactCenter + (Math.random() * 0.6 - 0.3) * itemWidth;
         const settleEnd = exactCenter;
-
         const cells = rouletteStrip.children;
         for (let i = 0; i < cells.length; i++) {
             const img = cells[i].querySelector('img');
             img.src = (i === winLane) ? winItem.img : items[Math.floor(Math.random() * items.length)].img;
         }
-
         void rouletteStrip.offsetWidth;
-
         rouletteStrip.style.transition = 'transform 9s cubic-bezier(0.05, 0.95, 0.1, 1)';
         rouletteStrip.style.transform = `translateX(-${settleStart}px)`;
-
         const finishSpin = () => {
             state.isSpinning = false;
             btnAction.disabled = false;
@@ -1005,15 +1217,9 @@ btnAction.addEventListener('click', () => {
             btnAction.style.background = '#3b5bdb';
             btnAction.style.color = '#fff';
         };
-
         setTimeout(() => {
             const settleDur = settleToCenter(settleStart, settleEnd);
-
-            if (settleDur === 0) {
-                finishSpin();
-                return;
-            }
-
+            if (settleDur === 0) { finishSpin(); return; }
             let done = false;
             const onEnd = (e) => {
                 if (e.target !== rouletteStrip || e.propertyName !== 'transform' || done) return;
@@ -1045,15 +1251,225 @@ btnInfo.addEventListener('click', (e) => {
     e.stopPropagation();
     chancesPopup.classList.toggle('show');
 });
-
 document.addEventListener('click', (e) => {
-    if (!chancesPopup.contains(e.target) && e.target !== btnInfo) {
-        chancesPopup.classList.remove('show');
-    }
+    if (!chancesPopup.contains(e.target) && e.target !== btnInfo) chancesPopup.classList.remove('show');
 });
 
 // ==========================================
-// СКАЧИВАНИЯ — 4 ФЛАГА В COOKIE
+// АПГРЕЙДЕР
+// ==========================================
+const invBetGrid = document.getElementById('invBetGrid');
+const invTargetGrid = document.getElementById('invTargetGrid');
+const upgBtn = document.getElementById('upgBtn');
+const upgCollectBtn = document.getElementById('upgCollectBtn');
+const upgResult = document.getElementById('upgResult');
+const upgBetInfo = document.getElementById('upgBetInfo');
+const upgTargetInfo = document.getElementById('upgTargetInfo');
+const upgWinInfo = document.getElementById('upgWinInfo');
+const upgChanceInfo = document.getElementById('upgChanceInfo');
+const wheelWinArc = document.getElementById('wheelWinArc');
+const wheelArrow = document.getElementById('wheelArrow');
+const wheelChance = document.getElementById('wheelChance');
+
+// Отрисовка инвентарей
+function renderUpgraderInventory() {
+    invBetGrid.innerHTML = '';
+    invTargetGrid.innerHTML = '';
+
+    // Инвентарь 1 — ставка (цена ≤ баланса)
+    allSkins.forEach((skin, idx) => {
+        if (skin.price > state.balance) return;
+        const el = document.createElement('div');
+        el.className = 'inv-item';
+        if (state.upgBet && state.upgBet.name === skin.name && state.upgBet.price === skin.price) {
+            el.classList.add('selected');
+        }
+        el.innerHTML = `
+            <img src="${skin.img}" onerror="this.style.opacity='0'">
+            <div class="inv-name">${skin.name}</div>
+            <div class="inv-price">${skin.price} 🪙</div>
+            <div class="inv-rarity ${skin.rarity}">${skin.rarity}</div>
+        `;
+        el.onclick = () => selectUpgBet(skin);
+        invBetGrid.appendChild(el);
+    });
+
+    // Инвентарь 2 — цель (цена > цены ставки)
+    const betPrice = state.upgBet ? state.upgBet.price : 0;
+    allSkins.forEach((skin, idx) => {
+        if (skin.price <= betPrice) return;
+        const el = document.createElement('div');
+        el.className = 'inv-item';
+        if (state.upgTarget && state.upgTarget.name === skin.name && state.upgTarget.price === skin.price) {
+            el.classList.add('selected');
+        }
+        el.innerHTML = `
+            <img src="${skin.img}" onerror="this.style.opacity='0'">
+            <div class="inv-name">${skin.name}</div>
+            <div class="inv-price">${skin.price} 🪙</div>
+            <div class="inv-rarity ${skin.rarity}">${skin.rarity}</div>
+        `;
+        el.onclick = () => selectUpgTarget(skin);
+        invTargetGrid.appendChild(el);
+    });
+}
+
+// Выбор ставки
+function selectUpgBet(skin) {
+    if (state.upgSpinning) return;
+    if (state.upgPendingWin) return;
+    state.upgBet = skin;
+    // Если цель уже была дешевле или равна — сбрасываем
+    if (state.upgTarget && state.upgTarget.price <= skin.price) {
+        state.upgTarget = null;
+    }
+    updateUpgraderUI();
+}
+
+// Выбор цели
+function selectUpgTarget(skin) {
+    if (state.upgSpinning) return;
+    if (state.upgPendingWin) return;
+    if (state.upgBet && skin.price <= state.upgBet.price) {
+        showToast('Цель должна быть дороже ставки');
+        return;
+    }
+    state.upgTarget = skin;
+    updateUpgraderUI();
+}
+
+// Обновление UI апгрейдера
+function updateUpgraderUI() {
+    renderUpgraderInventory();
+
+    const bet = state.upgBet;
+    const target = state.upgTarget;
+
+    upgBetInfo.textContent = bet ? `${bet.price} 🪙` : '—';
+    upgTargetInfo.textContent = target ? `${target.price} 🪙` : '—';
+
+    if (bet && target) {
+        const chance = bet.price / (bet.price + target.price) * 100;
+        const winSum = bet.price + target.price;
+        upgWinInfo.textContent = `${winSum} 🪙`;
+        upgChanceInfo.textContent = chance.toFixed(2) + '%';
+        wheelChance.textContent = chance.toFixed(2) + '%';
+
+        // Оранжевая дуга: длина = chance% от 283 (2πr, r=45)
+        const circumference = 2 * Math.PI * 45; // ~282.74
+        const arcLen = circumference * (chance / 100);
+        wheelWinArc.setAttribute('stroke-dasharray', `${arcLen} ${circumference}`);
+        wheelWinArc.setAttribute('stroke-dashoffset', '0');
+
+        upgBtn.classList.add('active');
+        upgBtn.disabled = false;
+    } else {
+        upgWinInfo.textContent = '—';
+        upgChanceInfo.textContent = '—';
+        wheelChance.textContent = '0%';
+        wheelWinArc.setAttribute('stroke-dasharray', `0 283`);
+        upgBtn.classList.remove('active');
+        upgBtn.disabled = true;
+    }
+}
+
+// Анимация вращения стрелки
+function spinUpgWheel(chance) {
+    // chance — вероятность выигрыша (0..100)
+    // Колесо: 0° = верх (12 часов), по часовой стрелке
+    // Оранжевая дуга: от 0° до chance% * 360° (по часовой)
+    // Стрелка: случайный угол. Если в оранжевой зоне → выигрыш, иначе проигрыш.
+    const willWin = Math.random() * 100 < chance;
+    let finalAngle;
+    if (willWin) {
+        // Стрелка в оранжевой зоне: 0..chance% * 360°
+        const maxDeg = chance * 3.6;
+        finalAngle = Math.random() * maxDeg;
+    } else {
+        // Стрелка в серой зоне: chance% * 360° .. 360°
+        const minDeg = chance * 3.6;
+        finalAngle = minDeg + Math.random() * (360 - minDeg);
+    }
+    // Добавляем несколько оборотов
+    finalAngle += 360 * (3 + Math.floor(Math.random() * 3));
+
+    wheelArrow.style.transition = 'transform 4s cubic-bezier(0.15, 0.9, 0.25, 1)';
+    wheelArrow.style.transform = `rotate(${finalAngle}deg)`;
+
+    return willWin;
+}
+
+// Нажатие «Улучшить»
+upgBtn.addEventListener('click', () => {
+    if (state.upgSpinning || state.upgPendingWin) return;
+    const bet = state.upgBet;
+    const target = state.upgTarget;
+    if (!bet || !target) return;
+
+    if (state.balance < bet.price) {
+        showToast('Не хватает Gold');
+        return;
+    }
+
+    state.upgSpinning = true;
+    upgBtn.disabled = true;
+    upgBtn.classList.remove('active');
+    upgResult.textContent = '';
+    upgResult.className = 'upg-result';
+
+    // Списываем ставку
+    setBalance(state.balance - bet.price);
+    playGoldAnim(-bet.price);
+
+    const chance = bet.price / (bet.price + target.price) * 100;
+    const willWin = spinUpgWheel(chance);
+
+    // Сбрасываем стрелку в 0 перед анимацией (без transition)
+    wheelArrow.style.transition = 'none';
+    wheelArrow.style.transform = 'rotate(0deg)';
+    void wheelArrow.offsetWidth;
+
+    setTimeout(() => {
+        // Запускаем анимацию заново
+        spinUpgWheel(chance);
+
+        setTimeout(() => {
+            state.upgSpinning = false;
+            if (willWin) {
+                // Выигрыш
+                state.upgPendingWin = { bet, target };
+                upgResult.textContent = `Выигрыш! ${target.name} (+${bet.price + target.price} 🪙)`;
+                upgResult.className = 'upg-result win';
+                upgCollectBtn.classList.add('show');
+            } else {
+                // Проигрыш
+                upgResult.textContent = `Проигрыш. Потеряно ${bet.price} 🪙`;
+                upgResult.className = 'upg-result lose';
+                state.upgBet = null;
+                state.upgTarget = null;
+                updateUpgraderUI();
+            }
+        }, 4100);
+    }, 50);
+});
+
+// Нажатие «Забрать»
+upgCollectBtn.addEventListener('click', () => {
+    if (!state.upgPendingWin) return;
+    const { bet, target } = state.upgPendingWin;
+    setBalance(state.balance + bet.price + target.price);
+    playGoldAnim(bet.price + target.price);
+    state.upgPendingWin = null;
+    upgCollectBtn.classList.remove('show');
+    upgResult.textContent = `Забрано ${bet.price + target.price} 🪙`;
+    upgResult.className = 'upg-result win';
+    state.upgBet = null;
+    state.upgTarget = null;
+    updateUpgraderUI();
+});
+
+// ==========================================
+// СКАЧИВАНИЯ
 // ==========================================
 const offerLinks = document.querySelectorAll('[data-offer]');
 offerLinks.forEach(link => {
@@ -1064,27 +1480,18 @@ offerLinks.forEach(link => {
         updateDownloadUI();
     });
 });
-
 document.getElementById('checkDownload').addEventListener('click', () => {
     const count = countOfferFlags();
-
     if (count < 4) {
         document.getElementById('homeError').classList.add('show');
         setTimeout(() => document.getElementById('homeError').classList.remove('show'), 2000);
         return;
     }
-
-    if (state.withdrawStatus === 'true') {
-        showToast('Вывод уже использован');
-        return;
-    }
-
+    if (state.withdrawStatus === 'true') { showToast('Вывод уже использован'); return; }
     setBalance(state.balance + 25);
     playGoldAnim(25);
-
     setWithdrawStatus('true');
     updateDownloadUI();
-
     showToast('+25 Gold начислено! Первый вывод доступен');
 });
 
@@ -1101,9 +1508,7 @@ document.getElementById('btnWithdraw').addEventListener('click',()=>{
     validateWithdraw();
     withdrawModal.classList.add('show');
 });
-
 wmClose.addEventListener('click',()=>withdrawModal.classList.remove('show'));
-
 withdrawModal.addEventListener('click',(e)=>{if(e.target===withdrawModal)withdrawModal.classList.remove('show')});
 
 function updateWithdrawLimitUI(){
@@ -1118,7 +1523,6 @@ function updateWithdrawLimitUI(){
         wmAmount.removeAttribute('max');
     }
 }
-
 function validateWithdraw(){
     const id=wmId.value;
     const amount=parseInt(wmAmount.value,10)||0;
@@ -1131,19 +1535,16 @@ function validateWithdraw(){
     wmSubmit.classList.toggle('active',ok);
     wmSubmit.disabled=!ok;
 }
-
 wmId.addEventListener('input',()=>{
     wmId.value=wmId.value.replace(/\D/g,'').slice(0,9);
     validateWithdraw();
 });
-
 wmAmount.addEventListener('input',validateWithdraw);
 wmPattern.addEventListener('input',()=>{
     const p=parseInt(wmPattern.value,10);
     wmSkinPattern.textContent=(wmPattern.value!==''&&!isNaN(p)&&p>=1&&p<=999)?`Pattern: #${p}`:'Pattern: —';
     validateWithdraw();
 });
-
 function addWithdrawRow(id, amount, pattern){
     const row=document.createElement('div');
     row.className='wm-row';
@@ -1154,7 +1555,6 @@ function addWithdrawRow(id, amount, pattern){
         <span class="row-status">В обработке</span>`;
     wmHistory.prepend(row);
 }
-
 wmSubmit.addEventListener('click', async ()=>{
     if(wmSubmit.disabled)return;
     if(!state.registered && state.withdrawStatus === 'true'){
@@ -1171,7 +1571,6 @@ wmSubmit.addEventListener('click', async ()=>{
     let maxAmount=state.balance;
     if(!state.registered) maxAmount=Math.min(maxAmount,W_MAX_UNREG);
     if(id.length<8||id.length>9||amount<W_MIN||amount>maxAmount||isNaN(pattern)||pattern<1||pattern>999)return;
-
     if (window.firebaseLibs && window.db) {
         try {
             await window.firebaseLibs.addDoc(window.firebaseLibs.collection(window.db, "withdrawals"), {
@@ -1187,12 +1586,9 @@ wmSubmit.addEventListener('click', async ()=>{
             console.error("Ошибка вывода: ", e);
         }
     }
-
     setBalance(state.balance-amount);
     playGoldAnim(-amount);
-
     addWithdrawRow(id, amount, pattern);
-
     wmMsg.textContent=`Выведено ${amount} Gold! ID: ${id}, Pattern: #${pattern}.`;
     wmMsg.className='wm-msg success';
     updateWithdrawLimitUI();
@@ -1208,7 +1604,7 @@ wmSubmit.addEventListener('click', async ()=>{
 });
 
 // ==========================================
-// ЛОГИКА ВХОДА (С ПЕРЕНОСОМ БАЛАНСА)
+// ЛОГИКА ВХОДА
 // ==========================================
 const loginEmail=document.getElementById('loginEmail'),
       loginPassword=document.getElementById('loginPassword'),
@@ -1248,15 +1644,12 @@ loginNext.addEventListener('click', async () => {
     if(loginNext.disabled) return;
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
-
     if (!window.firebaseLibs || !window.db) {
         showToast("Подождите, сервер загружается...");
         return;
     }
-
     loginNext.textContent = 'Вход...';
     loginNext.disabled = true;
-
     try {
         await window.firebaseLibs.signInWithEmailAndPassword(auth, email, password);
         loginMsg.textContent = 'Вход выполнен!';
@@ -1266,7 +1659,6 @@ loginNext.addEventListener('click', async () => {
         if (error.code === 'auth/user-not-found') {
             try {
                 await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
-
                 const currentBalance = state.balance;
                 await window.firebaseLibs.setDoc(window.firebaseLibs.doc(window.db, "users", auth.currentUser.uid), {
                     email: email,
@@ -1274,11 +1666,9 @@ loginNext.addEventListener('click', async () => {
                     offersClaimed: state.offersClaimed,
                     createdAt: window.firebaseLibs.serverTimestamp()
                 });
-
                 localStorage.removeItem('getleaf_guest_balance');
                 deleteCookie('getleaf_guest_balance');
                 deleteCookie('getleaf_withdraw_status');
-
                 loginMsg.textContent = 'Аккаунт создан! Баланс перенесен.';
                 loginMsg.className = 'msg success';
                 setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
@@ -1296,9 +1686,6 @@ loginNext.addEventListener('click', async () => {
     }
 });
 
-// ==========================================
-// ЗАБЫЛИ ПАРОЛЬ — РЕАЛЬНАЯ ОТПРАВКА ПИСЬМА
-// ==========================================
 forgotPassword.addEventListener('click', async () => {
     const email = loginEmail.value.trim();
     if (!email || !email.includes('@')) {
@@ -1306,12 +1693,10 @@ forgotPassword.addEventListener('click', async () => {
         loginMsg.className = 'msg error';
         return;
     }
-
     if (!window.firebaseAuth || !window.firebaseLibs.sendPasswordResetEmail) {
         showToast('Подождите, сервер загружается...');
         return;
     }
-
     try {
         await window.firebaseLibs.sendPasswordResetEmail(window.firebaseAuth, email);
         loginMsg.textContent = 'Письмо для сброса пароля отправлено на почту!';
@@ -1337,7 +1722,7 @@ loginSubmit.addEventListener('click',()=>{
 });
 
 // ==========================================
-// ПРОМОКОДЫ (ЧЕРЕЗ БАЗУ)
+// ПРОМОКОДЫ
 // ==========================================
 const promoInput=document.getElementById('promoInput'),promoRun=document.getElementById('promoRun'),promoMsg=document.getElementById('promoMsg');
 function resetPromo(){promoInput.value='';promoRun.classList.remove('active');promoRun.disabled=true;promoMsg.textContent=''}
@@ -1349,15 +1734,12 @@ promoInput.addEventListener('input',()=>{
 promoRun.addEventListener('click', async () => {
     if(promoRun.disabled)return;
     const code = promoInput.value.trim();
-
     if (!window.firebaseLibs || !window.db) {
         showToast("Подождите, сервер загружается...");
         return;
     }
-
     promoRun.textContent = 'Проверка...';
     promoRun.disabled = true;
-
     try {
         const q = window.firebaseLibs.query(
             window.firebaseLibs.collection(window.db, "promocodes"),
@@ -1365,7 +1747,6 @@ promoRun.addEventListener('click', async () => {
             window.firebaseLibs.where("isUsed", "==", false)
         );
         const querySnapshot = await window.firebaseLibs.getDocs(q);
-
         if (querySnapshot.empty) {
             promoMsg.textContent = 'Такого промокода нет или он уже использован';
             promoMsg.className = 'msg error';
@@ -1373,12 +1754,10 @@ promoRun.addEventListener('click', async () => {
             const docSnap = querySnapshot.docs[0];
             const data = docSnap.data();
             const amount = data.amount;
-
             await window.firebaseLibs.updateDoc(
                 window.firebaseLibs.doc(window.db, "promocodes", docSnap.id),
                 { isUsed: true }
             );
-
             setBalance(state.balance + amount);
             playGoldAnim(amount);
             promoMsg.textContent = `Промокод активирован! +${amount} Gold`;
@@ -1401,7 +1780,6 @@ promoRun.addEventListener('click', async () => {
 // ==========================================
 const goldAmount=document.getElementById('goldAmount'),genCode=document.getElementById('genCode'),genBtn=document.getElementById('genBtn'),emailConfirm=document.getElementById('emailConfirm'),createSubmit=document.getElementById('createSubmit'),createMsg=document.getElementById('createMsg');
 function resetCreate(){goldAmount.value='';genCode.value='';emailConfirm.checked=false;createMsg.textContent=''}
-
 genBtn.addEventListener('click', () => {
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     const digits = '0123456789';
@@ -1423,19 +1801,16 @@ genBtn.addEventListener('click', () => {
     }
     genCode.value = code;
 });
-
 createSubmit.addEventListener('click',()=>{
     const amount=parseInt(goldAmount.value,10);
     const code=genCode.value.trim();
     if(!amount||amount<=0){createMsg.textContent='Укажите количество Gold';createMsg.className='msg error';return}
     if(code.length !== 12){createMsg.textContent='Сгенерируйте название (12 символов)';createMsg.className='msg error';return}
     if(!state.registered){showScreen('screen-home');showToast('Вы не зарегистрированы');return}
-
     state.pendingPromo={amount,code,emailConfirm:emailConfirm.checked};
     showScreen('screen-home');
     showToast('Ожидайте, мы пришлем скин который вам понадобиться купить', true);
 });
-
 document.getElementById('payConfirm').addEventListener('click',()=>{const payMsg=document.getElementById('payMsg');if(!state.pendingPromo)return;if(state.balance>=state.pendingPromo.amount){setBalance(state.balance-state.pendingPromo.amount);playGoldAnim(-state.pendingPromo.amount);payMsg.textContent=`Промокод «${state.pendingPromo.code}» создан!`;payMsg.className='msg success';state.pendingPromo=null}else{payMsg.textContent='Недостаточно Gold';payMsg.className='msg error'}});
 
 // ==========================================
@@ -1468,7 +1843,6 @@ const policyTextScreen = document.getElementById('policyTextScreen');
 if (localStorage.getItem('getleaf_policy_accepted') === 'true') {
     policyOverlay.classList.add('hidden-policy');
 }
-
 function validatePolicy() {
     if (checkCookies.checked && checkPolicy.checked) {
         policyContinueBtn.disabled = false;
@@ -1478,20 +1852,16 @@ function validatePolicy() {
         policyContinueBtn.classList.remove('active');
     }
 }
-
 checkCookies.addEventListener('change', validatePolicy);
 checkPolicy.addEventListener('change', validatePolicy);
-
 document.getElementById('showPolicyBtn').addEventListener('click', () => {
     policyMainScreen.style.display = 'none';
     policyTextScreen.style.display = 'block';
 });
-
 document.getElementById('backToPolicyBtn').addEventListener('click', () => {
     policyMainScreen.style.display = 'block';
     policyTextScreen.style.display = 'none';
 });
-
 policyContinueBtn.addEventListener('click', () => {
     if (!policyContinueBtn.disabled) {
         localStorage.setItem('getleaf_policy_accepted', 'true');
@@ -1507,6 +1877,7 @@ state.withdrawStatus = getWithdrawStatus();
 state.riskAccepted = getRiskFlag();
 loadBalance();
 updateDownloadUI();
+updateUpgraderUI();
 </script>
 </body>
 </html>
