@@ -123,7 +123,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .roulette-box{background:#151d31;border:1px solid #26324d;border-radius:20px;padding:24px 24px 12px 24px;width:60%;min-width:340px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center}
 .roulette-container{width:100%;height:170px;background:#0a0e17;border:none;border-radius:0;position:relative;overflow:hidden;box-shadow:none;padding:0}
 .roulette-center-line{position:absolute;top:0;bottom:0;left:50%;width:4px;background:#f5c542;transform:translateX(-50%);z-index:10;box-shadow:0 0 15px #f5c542}
-.roulette-strip{display:flex;height:100%;position:absolute;left:0;top:0;will-change:transform}
+.roulette-strip{display:flex;height:100%;position:absolute;left:0;top:0;will-change:transform;transform:translateZ(0)}
 .roulette-item{width:130px;height:100%;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:none;background:#151d31;overflow:hidden}
 .roulette-item img{width:100%;height:100%;object-fit:contain;padding:4px}
 .roulette-bottom-bar{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:12px;position:relative}
@@ -169,8 +169,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
 @keyframes idleScroll {
-    from { transform: translateX(0px); }
-    to   { transform: translateX(calc(var(--idle-distance, 3600px) * -1)); }
+    from { transform: translateX(0px) translateZ(0); }
+    to   { transform: translateX(calc(var(--idle-distance, 3600px) * -1)) translateZ(0); }
 }
 .roulette-strip.idle {
     animation: idleScroll var(--idle-duration, 90s) linear infinite alternate;
@@ -414,6 +414,20 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     .offers{gap:12px}
     .upgrader-wrap{grid-template-columns:1fr;gap:16px}
     .wheel-wrap{width:160px;height:160px}
+
+    /* === ОПТИМИЗАЦИЯ ПЕРФОМАНСА НА ТЕЛЕФОНАХ === */
+    /* Убираем дорогой backdrop-blur на мобильных GPU */
+    .roulette-overlay{
+        background:rgba(0,0,0,.93);
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+    }
+    .roulette-box{box-shadow:0 10px 30px rgba(0,0,0,.6)}
+    .modal-overlay{
+        backdrop-filter:none;
+        -webkit-backdrop-filter:none;
+        background:rgba(0,0,0,.88);
+    }
 }
 @media(max-width:600px){
     .cases-grid{grid-template-columns:repeat(2,1fr)}
@@ -846,6 +860,9 @@ const caseItems = {
 const allSkins = [];
 Object.values(caseItems).forEach(arr => arr.forEach(s => allSkins.push(s)));
 
+// Признак мобильного устройства — для оптимизации под телефоны
+const isMobile = () => window.innerWidth <= 820;
+
 const state={
     balance:0, registered:false, visitedOffers:new Set(), pendingPromo:null,
     usedPromos:new Set(), selectedCaseId:null,
@@ -1100,11 +1117,13 @@ function getRandomItem(items) {
 
 // ==========================================
 // IDLE ДВИЖЕНИЕ РУЛЕТКИ
+// На телефонах холостой ход вдвое короче — меньше нагрузка
 // ==========================================
 function startIdleScroll() {
-    const itemWidth = window.innerWidth <= 820 ? 100 : 130;
-    const idleDistance = itemWidth * 30;
-    const idleDuration = 3 * 30;
+    const itemWidth = isMobile() ? 100 : 130;
+    const stripLen = isMobile() ? 15 : 30;
+    const idleDistance = itemWidth * stripLen;
+    const idleDuration = 3 * stripLen;
     rouletteStrip.style.setProperty('--idle-distance', `${idleDistance}px`);
     rouletteStrip.style.setProperty('--idle-duration', `${idleDuration}s`);
     rouletteStrip.style.transition = 'none';
@@ -1164,6 +1183,9 @@ modalConfirmBtn.addEventListener('click', async () => {
         Promise.all(items.map(i => preloadImage(i.img).promise)),
         new Promise(res => setTimeout(res, 4000))
     ]);
+    // Заранее запускаем декодирование картинок для полосы —
+    // чтобы во время анимации не было подтормаживаний
+    items.forEach(i => { const im = new Image(); im.src = i.img; });
     setBalance(state.balance - state.selectedCasePrice);
     playGoldAnim(-state.selectedCasePrice);
     state.isSpinning = false;
@@ -1175,7 +1197,10 @@ modalConfirmBtn.addEventListener('click', async () => {
     rouletteStrip.style.transition = 'none';
     rouletteStrip.style.transform = 'translateX(0px)';
     rouletteStrip.innerHTML = '';
-    for (let i = 0; i < 50; i++) {
+    // На телефонах полоса короче (18 вместо 30 ячеек) —
+    // меньше DOM-элементов и картинок в анимации
+    const stripCount = isMobile() ? 18 : 30;
+    for (let i = 0; i < stripCount; i++) {
         let item = items[Math.floor(Math.random() * items.length)];
         const el = document.createElement('div');
         el.className = 'roulette-item';
@@ -1198,7 +1223,7 @@ btnAction.addEventListener('click', () => {
         const winItem = items[winIndex];
         state.currentWinItem = winItem;
         const containerWidth = document.querySelector('.roulette-container').offsetWidth;
-        const itemWidth = window.innerWidth <= 820 ? 100 : 130;
+        const itemWidth = isMobile() ? 100 : 130;
         const centerOffset = containerWidth / 2;
         const pCurrent = getCurrentOffset();
         const travel = 3600 + Math.random() * 1400;
