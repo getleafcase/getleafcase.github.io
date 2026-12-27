@@ -164,7 +164,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(120px);background:#dc2626;color:#fff;padding:16px 32px;border-radius:12px;font-weight:700;font-size:15px;transition:.3s;z-index:1000;max-width:90vw;text-align:center}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast.blue { background: #2563eb; }
-.gold-anim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);font-size:48px;font-weight:900;color:#f5c542;opacity:0;pointer-events:none;z-index:2000}
+.gold-anim{position:fixed;top:50%;left:50%;transform:translateX(-50%) translateY(-50%) scale(.5);font-size:48px;font-weight:900;color:#f5c542;opacity:0;pointer-events:none;z-index:2000}
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
@@ -289,6 +289,13 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .inv-item .inv-rarity.epic{background:#6d28d9;color:#ddd6fe}
 .inv-item .inv-rarity.legendary{background:#be185d;color:#fbcfe8}
 .inv-item .inv-rarity.arcane{background:#991b1b;color:#fecaca}
+.inv-empty{
+    grid-column:1 / -1;
+    text-align:center;
+    font-size:12px;
+    color:#9ca3af;
+    padding:16px 0;
+}
 
 /* Центр — колесо */
 .upgrader-center{
@@ -1271,14 +1278,23 @@ const wheelWinArc = document.getElementById('wheelWinArc');
 const wheelArrow = document.getElementById('wheelArrow');
 const wheelChance = document.getElementById('wheelChance');
 
+// Точная длина окружности колеса (r = 45)
+const CIRC = 2 * Math.PI * 45;
+
+// Накопительный угол стрелки: стрелка всегда докручивается вперёд,
+// без сбросов в 0 — поэтому нет рывков между спинами
+let upgArrowAngle = 0;
+
 // Отрисовка инвентарей
 function renderUpgraderInventory() {
     invBetGrid.innerHTML = '';
     invTargetGrid.innerHTML = '';
 
     // Инвентарь 1 — ставка (цена ≤ баланса)
-    allSkins.forEach((skin, idx) => {
+    let betCount = 0;
+    allSkins.forEach((skin) => {
         if (skin.price > state.balance) return;
+        betCount++;
         const el = document.createElement('div');
         el.className = 'inv-item';
         if (state.upgBet && state.upgBet.name === skin.name && state.upgBet.price === skin.price) {
@@ -1293,11 +1309,19 @@ function renderUpgraderInventory() {
         el.onclick = () => selectUpgBet(skin);
         invBetGrid.appendChild(el);
     });
+    if (betCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'inv-empty';
+        empty.textContent = 'Нет скинов по цене ≤ баланса';
+        invBetGrid.appendChild(empty);
+    }
 
     // Инвентарь 2 — цель (цена > цены ставки)
     const betPrice = state.upgBet ? state.upgBet.price : 0;
-    allSkins.forEach((skin, idx) => {
+    let targetCount = 0;
+    allSkins.forEach((skin) => {
         if (skin.price <= betPrice) return;
+        targetCount++;
         const el = document.createElement('div');
         el.className = 'inv-item';
         if (state.upgTarget && state.upgTarget.name === skin.name && state.upgTarget.price === skin.price) {
@@ -1312,6 +1336,12 @@ function renderUpgraderInventory() {
         el.onclick = () => selectUpgTarget(skin);
         invTargetGrid.appendChild(el);
     });
+    if (targetCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'inv-empty';
+        empty.textContent = 'Нет скинов дороже ставки';
+        invTargetGrid.appendChild(empty);
+    }
 }
 
 // Выбор ставки
@@ -1355,10 +1385,9 @@ function updateUpgraderUI() {
         upgChanceInfo.textContent = chance.toFixed(2) + '%';
         wheelChance.textContent = chance.toFixed(2) + '%';
 
-        // Оранжевая дуга: длина = chance% от 283 (2πr, r=45)
-        const circumference = 2 * Math.PI * 45; // ~282.74
-        const arcLen = circumference * (chance / 100);
-        wheelWinArc.setAttribute('stroke-dasharray', `${arcLen} ${circumference}`);
+        // Оранжевая дуга: длина = chance% от длины окружности
+        const arcLen = CIRC * (chance / 100);
+        wheelWinArc.setAttribute('stroke-dasharray', `${arcLen} ${CIRC}`);
         wheelWinArc.setAttribute('stroke-dashoffset', '0');
 
         upgBtn.classList.add('active');
@@ -1367,36 +1396,34 @@ function updateUpgraderUI() {
         upgWinInfo.textContent = '—';
         upgChanceInfo.textContent = '—';
         wheelChance.textContent = '0%';
-        wheelWinArc.setAttribute('stroke-dasharray', `0 283`);
+        wheelWinArc.setAttribute('stroke-dasharray', `0 ${CIRC}`);
         upgBtn.classList.remove('active');
         upgBtn.disabled = true;
     }
 }
 
-// Анимация вращения стрелки
-function spinUpgWheel(chance) {
-    // chance — вероятность выигрыша (0..100)
+// Анимация вращения стрелки.
+// willWin передаётся СНАРУЖИ — угол стрелки гарантированно
+// соответствует результату (главный фикс рассинхрона).
+function spinUpgWheel(chance, willWin) {
     // Колесо: 0° = верх (12 часов), по часовой стрелке
-    // Оранжевая дуга: от 0° до chance% * 360° (по часовой)
-    // Стрелка: случайный угол. Если в оранжевой зоне → выигрыш, иначе проигрыш.
-    const willWin = Math.random() * 100 < chance;
-    let finalAngle;
+    // Оранжевая зона: 0..chance% * 360°
+    const winZone = chance * 3.6;
+    let targetAngle;
     if (willWin) {
-        // Стрелка в оранжевой зоне: 0..chance% * 360°
-        const maxDeg = chance * 3.6;
-        finalAngle = Math.random() * maxDeg;
+        targetAngle = Math.random() * winZone;
     } else {
-        // Стрелка в серой зоне: chance% * 360° .. 360°
-        const minDeg = chance * 3.6;
-        finalAngle = minDeg + Math.random() * (360 - minDeg);
+        targetAngle = winZone + Math.random() * (360 - winZone);
     }
-    // Добавляем несколько оборотов
-    finalAngle += 360 * (3 + Math.floor(Math.random() * 3));
+
+    // Докручиваем вперёд: 3–5 полных оборотов + доворот до целевого угла
+    const currentMod = ((upgArrowAngle % 360) + 360) % 360;
+    let delta = targetAngle - currentMod;
+    if (delta < 0) delta += 360;
+    upgArrowAngle += 360 * (3 + Math.floor(Math.random() * 3)) + delta;
 
     wheelArrow.style.transition = 'transform 4s cubic-bezier(0.15, 0.9, 0.25, 1)';
-    wheelArrow.style.transform = `rotate(${finalAngle}deg)`;
-
-    return willWin;
+    wheelArrow.style.transform = `rotate(${upgArrowAngle}deg)`;
 }
 
 // Нажатие «Улучшить»
@@ -1417,21 +1444,17 @@ upgBtn.addEventListener('click', () => {
     upgResult.textContent = '';
     upgResult.className = 'upg-result';
 
+    // Исход выбирается ОДИН раз и используется и для угла, и для результата
+    const chance = bet.price / (bet.price + target.price) * 100;
+    const willWin = Math.random() * 100 < chance;
+
     // Списываем ставку
     setBalance(state.balance - bet.price);
     playGoldAnim(-bet.price);
 
-    const chance = bet.price / (bet.price + target.price) * 100;
-    const willWin = spinUpgWheel(chance);
-
-    // Сбрасываем стрелку в 0 перед анимацией (без transition)
-    wheelArrow.style.transition = 'none';
-    wheelArrow.style.transform = 'rotate(0deg)';
-    void wheelArrow.offsetWidth;
-
-    setTimeout(() => {
-        // Запускаем анимацию заново
-        spinUpgWheel(chance);
+    // Запускаем единственное вращение (стрелка едет от текущего угла — без рывка)
+    requestAnimationFrame(() => {
+        spinUpgWheel(chance, willWin);
 
         setTimeout(() => {
             state.upgSpinning = false;
@@ -1450,7 +1473,7 @@ upgBtn.addEventListener('click', () => {
                 updateUpgraderUI();
             }
         }, 4100);
-    }, 50);
+    });
 });
 
 // Нажатие «Забрать»
