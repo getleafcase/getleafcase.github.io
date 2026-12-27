@@ -117,7 +117,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .wm-row .row-pattern{color:#9ca3af;font-size:12px;font-family:monospace;white-space:nowrap}
 .wm-row .row-status{font-size:11px;font-weight:700;color:#f59e0b;white-space:nowrap;margin-left:auto}
 
-/* РУЛЕТКА — как в CS: без зазоров, вытянутая */
+/* РУЛЕТКА */
 .roulette-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);backdrop-filter:blur(5px);z-index:4000;display:none;align-items:center;justify-content:center;padding:16px}
 .roulette-overlay.show{display:flex}
 .roulette-box{background:#151d31;border:1px solid #26324d;border-radius:20px;padding:24px 24px 12px 24px;width:60%;min-width:340px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center}
@@ -164,11 +164,10 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(120px);background:#dc2626;color:#fff;padding:16px 32px;border-radius:12px;font-weight:700;font-size:15px;transition:.3s;z-index:1000;max-width:90vw;text-align:center}
 .toast.show{transform:translateX(-50%) translateY(0)}
 .toast.blue { background: #2563eb; }
-.gold-anim{position:fixed;top:50%;left:50%;transform:translateX(-50%) translateY(-50%) scale(.5);font-size:48px;font-weight:900;color:#f5c542;opacity:0;pointer-events:none;z-index:2000}
+.gold-anim{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.5);font-size:48px;font-weight:900;color:#f5c542;opacity:0;pointer-events:none;z-index:2000}
 .gold-anim.play{animation:g 1.6s ease forwards}
 @keyframes g{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-120%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-200%) scale(1)}}
 
-/* ============ ПРЕДВАРИТЕЛЬНОЕ ДВИЖЕНИЕ (плавное, без телепортов) ============ */
 @keyframes idleScroll {
     from { transform: translateX(0px); }
     to   { transform: translateX(calc(var(--idle-distance, 3600px) * -1)); }
@@ -254,10 +253,6 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     border-color:#f5c542;
     box-shadow:0 0 12px rgba(245,197,66,.4);
 }
-.inv-item.disabled{
-    opacity:.4;
-    cursor:not-allowed;
-}
 .inv-item img{
     width:60px;
     height:44px;
@@ -312,19 +307,6 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .wheel-svg{
     width:100%;
     height:100%;
-    transform:rotate(-90deg);
-}
-.wheel-arrow{
-    position:absolute;
-    top:50%;
-    left:50%;
-    transform:translate(-50%,-50%);
-    font-size:48px;
-    color:#fff;
-    pointer-events:none;
-    text-shadow:0 0 20px rgba(245,197,66,.8);
-    transition:none;
-    z-index:5;
 }
 .wheel-center{
     position:absolute;
@@ -549,14 +531,23 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
     <div class="upgrader-center">
         <div class="wheel-wrap">
             <svg class="wheel-svg" viewBox="0 0 100 100">
+                <defs>
+                    <!-- Градиент зоны: край жёлтый — середина оранжевая — край жёлтый.
+                         Координаты (userSpaceOnUse) задаются из JS вдоль зоны -->
+                    <linearGradient id="winGrad" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#f5c542"/>
+                        <stop offset="50%" stop-color="#ff7a1a"/>
+                        <stop offset="100%" stop-color="#f5c542"/>
+                    </linearGradient>
+                </defs>
                 <!-- Серый круг (проигрыш) -->
                 <circle cx="50" cy="50" r="45" fill="none" stroke="#3a4560" stroke-width="10"/>
-                <!-- Оранжевая дуга (шанс выигрыша) — рисуется динамически -->
-                <circle id="wheelWinArc" cx="50" cy="50" r="45" fill="none" stroke="#f5c542" stroke-width="10"
+                <!-- Оранжевая дуга (шанс выигрыша) — центр зоны в нижней точке обода -->
+                <circle id="wheelWinArc" cx="50" cy="50" r="45" fill="none" stroke="url(#winGrad)" stroke-width="10"
                         stroke-dasharray="0 283" stroke-linecap="butt"/>
-                <!-- Стрелка (вращается) -->
+                <!-- Стрелка: в покое смотрит ВНИЗ на нижнюю точку обода -->
                 <g id="wheelArrow" style="transform-origin:50px 50px">
-                    <polygon points="50,8 47,16 53,16" fill="#fff"/>
+                    <polygon points="50,94 45.5,83 54.5,83" fill="#f5c542"/>
                 </g>
             </svg>
             <div class="wheel-center">
@@ -903,10 +894,12 @@ function deleteCookie(name) {
 }
 
 // ==========================================
-// ФЛАГ РИСКА
+// ФЛАГ РИСКА — РЫЧАГ: поставил галочку = согласие,
+// снял галочку = согласие отозвано (флаг удаляется)
 // ==========================================
 function getRiskFlag() { return getCookie('getleaf_risk_accepted') === 'true'; }
 function setRiskFlag() { setCookie('getleaf_risk_accepted', 'true', 365); state.riskAccepted = true; }
+function resetRiskFlag() { deleteCookie('getleaf_risk_accepted'); state.riskAccepted = false; }
 
 // ==========================================
 // ТРЁХЗНАЧНЫЙ ФЛАГ ВЫВОДА
@@ -1060,6 +1053,7 @@ function handleCaseClick(id, price, name) {
     (caseItems[id] || []).forEach(item => preloadImage(item.img));
 }
 
+// Галочка-рычаг: поставил — согласие, снял — согласие отозвано
 modalRiskCheck.addEventListener('change',()=>{
     if(modalRiskCheck.checked){
         setRiskFlag();
@@ -1067,6 +1061,7 @@ modalRiskCheck.addEventListener('change',()=>{
         modalConfirmBtn.classList.add('active');
         modalConfirmBtn.textContent='Купить';
     } else {
+        resetRiskFlag();
         modalConfirmBtn.disabled=true;
         modalConfirmBtn.classList.remove('active');
         modalConfirmBtn.textContent='Вы не подтвердили';
@@ -1100,7 +1095,7 @@ function getRandomItem(items) {
 }
 
 // ==========================================
-// IDLE ДВИЖЕНИЕ
+// IDLE ДВИЖЕНИЕ РУЛЕТКИ
 // ==========================================
 function startIdleScroll() {
     const itemWidth = window.innerWidth <= 820 ? 100 : 130;
@@ -1277,13 +1272,46 @@ const upgChanceInfo = document.getElementById('upgChanceInfo');
 const wheelWinArc = document.getElementById('wheelWinArc');
 const wheelArrow = document.getElementById('wheelArrow');
 const wheelChance = document.getElementById('wheelChance');
+const winGrad = document.getElementById('winGrad');
 
 // Точная длина окружности колеса (r = 45)
 const CIRC = 2 * Math.PI * 45;
+// Радиус обода и центр в координатах SVG
+const R_RING = 45;
 
-// Накопительный угол стрелки: стрелка всегда докручивается вперёд,
-// без сбросов в 0 — поэтому нет рывков между спинами
+// Накопительный угол стрелки: 0° = вниз (нижняя точка обода), по часовой.
+// Стрелка всегда докручивается вперёд — без сбросов и рывков.
 let upgArrowAngle = 0;
+
+// ==========================================
+// ОТРИСОВКА ОРАНЖЕВОЙ ЗОНЫ
+// Зона СИММЕТРИЧНА относительно нижней точки обода
+// (пересечение вертикали снизу). Градиент вдоль зоны:
+// левый край жёлтый — центр оранжевый — правый край жёлтый
+// ==========================================
+function setWinArc(chance) {
+    const L = CIRC * chance / 100;
+    wheelWinArc.setAttribute('stroke-dasharray', `${L} ${CIRC}`);
+
+    // Позиция начала дуги: нижняя точка находится на CIRC/4 пути
+    // (SVG-окружность начинается с 3 часов и идёт по часовой)
+    const s0 = CIRC / 4 - L / 2;
+    wheelWinArc.setAttribute('stroke-dashoffset', `${-s0}`);
+
+    // Градиент вдоль хорды зоны: от левого края (s0) к правому (s1)
+    if (L < 0.5 || L > CIRC - 0.5) {
+        // Пустая или полная зона — простой горизонтальный градиент
+        winGrad.setAttribute('x1', '5');   winGrad.setAttribute('y1', '95');
+        winGrad.setAttribute('x2', '95');  winGrad.setAttribute('y2', '95');
+    } else {
+        const a0 = (s0 / CIRC) * 2 * Math.PI;
+        const a1 = ((s0 + L) / CIRC) * 2 * Math.PI;
+        const p0x = 50 + R_RING * Math.cos(a0), p0y = 50 + R_RING * Math.sin(a0);
+        const p1x = 50 + R_RING * Math.cos(a1), p1y = 50 + R_RING * Math.sin(a1);
+        winGrad.setAttribute('x1', p0x.toFixed(3)); winGrad.setAttribute('y1', p0y.toFixed(3));
+        winGrad.setAttribute('x2', p1x.toFixed(3)); winGrad.setAttribute('y2', p1y.toFixed(3));
+    }
+}
 
 // Отрисовка инвентарей
 function renderUpgraderInventory() {
@@ -1349,7 +1377,6 @@ function selectUpgBet(skin) {
     if (state.upgSpinning) return;
     if (state.upgPendingWin) return;
     state.upgBet = skin;
-    // Если цель уже была дешевле или равна — сбрасываем
     if (state.upgTarget && state.upgTarget.price <= skin.price) {
         state.upgTarget = null;
     }
@@ -1379,16 +1406,14 @@ function updateUpgraderUI() {
     upgTargetInfo.textContent = target ? `${target.price} 🪙` : '—';
 
     if (bet && target) {
+        // Шанс может быть любым: bet / (bet + target)
         const chance = bet.price / (bet.price + target.price) * 100;
         const winSum = bet.price + target.price;
         upgWinInfo.textContent = `${winSum} 🪙`;
         upgChanceInfo.textContent = chance.toFixed(2) + '%';
         wheelChance.textContent = chance.toFixed(2) + '%';
 
-        // Оранжевая дуга: длина = chance% от длины окружности
-        const arcLen = CIRC * (chance / 100);
-        wheelWinArc.setAttribute('stroke-dasharray', `${arcLen} ${CIRC}`);
-        wheelWinArc.setAttribute('stroke-dashoffset', '0');
+        setWinArc(chance);
 
         upgBtn.classList.add('active');
         upgBtn.disabled = false;
@@ -1396,33 +1421,47 @@ function updateUpgraderUI() {
         upgWinInfo.textContent = '—';
         upgChanceInfo.textContent = '—';
         wheelChance.textContent = '0%';
-        wheelWinArc.setAttribute('stroke-dasharray', `0 ${CIRC}`);
+        setWinArc(0);
         upgBtn.classList.remove('active');
         upgBtn.disabled = true;
     }
 }
 
-// Анимация вращения стрелки.
-// willWin передаётся СНАРУЖИ — угол стрелки гарантированно
-// соответствует результату (главный фикс рассинхрона).
+// ==========================================
+// ВРАЩЕНИЕ СТРЕЛКИ
+// 0° = стрелка смотрит ВНИЗ на нижнюю точку обода.
+// Оранжевая зона сцентрирована там же: 0° ± chance*1.8°.
+// willWin передаётся СНАРУЖИ — угол гарантированно
+// совпадает с результатом.
+// ==========================================
 function spinUpgWheel(chance, willWin) {
-    // Колесо: 0° = верх (12 часов), по часовой стрелке
-    // Оранжевая зона: 0..chance% * 360°
-    const winZone = chance * 3.6;
+    const halfZone = chance * 1.8; // половина зоны в градусах (chance% от 360/2)
     let targetAngle;
     if (willWin) {
-        targetAngle = Math.random() * winZone;
+        // Внутри зоны, симметрично вокруг 0° (низ)
+        targetAngle = -halfZone + Math.random() * (2 * halfZone);
     } else {
-        targetAngle = winZone + Math.random() * (360 - winZone);
+        // Вне зоны: от края зоны до 360° - края зоны
+        targetAngle = halfZone + Math.random() * (360 - 2 * halfZone);
     }
 
-    // Докручиваем вперёд: 3–5 полных оборотов + доворот до целевого угла
+    // Докручиваем вперёд от текущего положения: 3–5 оборотов + доворот
     const currentMod = ((upgArrowAngle % 360) + 360) % 360;
     let delta = targetAngle - currentMod;
-    if (delta < 0) delta += 360;
+    delta = ((delta % 360) + 360) % 360;
     upgArrowAngle += 360 * (3 + Math.floor(Math.random() * 3)) + delta;
 
     wheelArrow.style.transition = 'transform 4s cubic-bezier(0.15, 0.9, 0.25, 1)';
+    wheelArrow.style.transform = `rotate(${upgArrowAngle}deg)`;
+}
+
+// Плавный возврат стрелки в исходное положение (вниз) —
+// всегда докручиванием вперёд, без рывка назад
+function resetArrowToBottom() {
+    const currentMod = ((upgArrowAngle % 360) + 360) % 360;
+    if (currentMod === 0) return;
+    upgArrowAngle += 360 - currentMod;
+    wheelArrow.style.transition = 'transform 1s cubic-bezier(0.3, 0.7, 0.3, 1)';
     wheelArrow.style.transform = `rotate(${upgArrowAngle}deg)`;
 }
 
@@ -1444,34 +1483,33 @@ upgBtn.addEventListener('click', () => {
     upgResult.textContent = '';
     upgResult.className = 'upg-result';
 
-    // Исход выбирается ОДИН раз и используется и для угла, и для результата
+    // Исход выбирается ОДИН раз — угол стрелки и результат синхронны
     const chance = bet.price / (bet.price + target.price) * 100;
     const willWin = Math.random() * 100 < chance;
 
-    // Списываем ставку
     setBalance(state.balance - bet.price);
     playGoldAnim(-bet.price);
 
-    // Запускаем единственное вращение (стрелка едет от текущего угла — без рывка)
     requestAnimationFrame(() => {
         spinUpgWheel(chance, willWin);
 
         setTimeout(() => {
             state.upgSpinning = false;
             if (willWin) {
-                // Выигрыш
                 state.upgPendingWin = { bet, target };
                 upgResult.textContent = `Выигрыш! ${target.name} (+${bet.price + target.price} 🪙)`;
                 upgResult.className = 'upg-result win';
                 upgCollectBtn.classList.add('show');
             } else {
-                // Проигрыш
                 upgResult.textContent = `Проигрыш. Потеряно ${bet.price} 🪙`;
                 upgResult.className = 'upg-result lose';
                 state.upgBet = null;
                 state.upgTarget = null;
                 updateUpgraderUI();
             }
+            // Возвращаем стрелку вниз — перед следующей прокруткой
+            // она снова смотрит вниз, без рывка
+            setTimeout(resetArrowToBottom, 900);
         }, 4100);
     });
 });
