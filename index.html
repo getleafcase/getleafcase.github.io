@@ -59,7 +59,8 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .offers{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:40px}
 .offer{background:#151d31;border:1px solid #26324d;border-radius:16px;padding:24px;width:220px;display:flex;flex-direction:column;align-items:center;gap:16px;transition:.2s}
 .offer:hover{border-color:#3b5bdb;transform:translateY(-4px)}
-.offer .icon{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff}
+.offer .icon{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;overflow:hidden}
+.offer .icon img{width:100%;height:100%;object-fit:cover;border-radius:18px;display:block}
 .black{background:linear-gradient(135deg,#2b2b2b,#555)}.weplay{background:linear-gradient(135deg,#6d28d9,#a78bfa)}.toptop{background:linear-gradient(135deg,#dc2626,#f87171)}.tiktok{background:linear-gradient(135deg,#0f0f0f,#25f4ee)}
 .offer .name{font-weight:700;font-size:15px}
 .offer a.link{font-size:13px;color:#7ea2ff;text-decoration:none;border-bottom:1px dashed #3b5bdb;padding-bottom:2px;padding:4px 0;min-height:32px;display:flex;align-items:center}
@@ -69,6 +70,12 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 .check-download:disabled{opacity:.6;cursor:default}
 .error-badge{display:none;background:#dc2626;color:#fff;padding:12px 24px;border-radius:10px;font-weight:700;text-align:center;margin:16px auto 0;max-width:400px;animation:f .2s}
 .error-badge.show{display:block}
+
+/* Монетка Gold */
+.coin-img{width:1em;height:1em;object-fit:cover;border-radius:50%;vertical-align:-0.15em;display:inline-block;box-shadow:0 0 6px rgba(245,197,66,.35)}
+.balance-card .coin-img{width:26px;height:26px;vertical-align:middle}
+.skin-card .price .coin-img{width:30px;height:30px}
+.gold-anim .coin-img{width:44px;height:44px;vertical-align:middle}
 
 /* КЕЙСЫ */
 .cases-section{margin-top:60px;border-top:1px solid #26324d;padding-top:40px}
@@ -590,7 +597,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <div class="brand">GetLeafCase🍀</div>
 <div class="balance-card">
 <span class="label">Баланс</span>
-<span class="value"><span class="coin">🪙</span><span id="balanceValue">0</span> Gold</span>
+<span class="value"><img src="images/cold.jpg" class="coin-img" alt="Gold" onerror="this.outerHTML='🪙'"><span id="balanceValue">0</span> Gold</span>
 <button class="btn-withdraw" id="btnWithdraw">Вывести</button>
 </div>
 <div class="nav-buttons">
@@ -605,10 +612,42 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 <h1 class="hero-title">Пополнить баланс</h1>
 <p class="hero-sub">Скачайте приложения по ссылкам ниже и получите Gold</p>
 <div class="offers">
-<div class="offer" data-app="black"><div class="icon black">BR</div><div class="name">Black Russia</div><a href="https://play.google.com/store/apps/details?id=com.launcher.brgame" target="_blank" class="link" data-offer>Скачать в Google Play</a><div class="checked">✓ Скачано</div></div>
-<div class="offer" data-app="weplay"><div class="icon weplay">WP</div><div class="name">We Play</div><a href="https://play.google.com/store/apps/details?id=com.wejoy.weplay.ru" target="_blank" class="link" data-offer>Скачать в Google Play</a><div class="checked">✓ Скачано</div></div>
-<div class="offer" data-app="toptop"><div class="icon toptop">TT</div><div class="name">Top Top</div><a href="https://play.google.com/store/apps/details?id=com.game.friends.ru" target="_blank" class="link" data-offer>Скачать в Google Play</a><div class="checked">✓ Скачано</div></div>
-<div class="offer" data-app="tiktok"><div class="icon tiktok">TK</div><div class="name">TikTok</div><a href="https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically" target="_blank" class="link" data-offer>Скачать в Google Play</a><div class="checked">✓ Скачано</div></div>
+    <div class="offer" data-app="black">
+        <div class="icon black">
+            <img src="images/icons/black.png" alt="Black Russia" loading="lazy" decoding="async"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.src.replace('.png','.jpg');}else{this.style.display='none';this.parentElement.textContent='BR';}">
+        </div>
+        <div class="name">Black Russia</div>
+        <a href="https://play.google.com/store/apps/details?id=com.launcher.brgame" target="_blank" class="link" data-offer>Скачать в Google Play</a>
+        <div class="checked">✓ Скачано</div>
+    </div>
+    <div class="offer" data-app="weplay">
+        <div class="icon weplay">
+            <img src="images/icons/weplay.png" alt="We Play" loading="lazy" decoding="async"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.src.replace('.png','.jpg');}else{this.style.display='none';this.parentElement.textContent='WP';}">
+        </div>
+        <div class="name">We Play</div>
+        <a href="https://play.google.com/store/apps/details?id=com.wejoy.weplay.ru" target="_blank" class="link" data-offer>Скачать в Google Play</a>
+        <div class="checked">✓ Скачано</div>
+    </div>
+    <div class="offer" data-app="toptop">
+        <div class="icon toptop">
+            <img src="images/icons/toptop.png" alt="Top Top" loading="lazy" decoding="async"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.src.replace('.png','.jpg');}else{this.style.display='none';this.parentElement.textContent='TT';}">
+        </div>
+        <div class="name">Top Top</div>
+        <a href="https://play.google.com/store/apps/details?id=com.game.friends.ru" target="_blank" class="link" data-offer>Скачать в Google Play</a>
+        <div class="checked">✓ Скачано</div>
+    </div>
+    <div class="offer" data-app="tiktok">
+        <div class="icon tiktok">
+            <img src="images/icons/tiktok.png" alt="TikTok" loading="lazy" decoding="async"
+                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.src.replace('.png','.jpg');}else{this.style.display='none';this.parentElement.textContent='TK';}">
+        </div>
+        <div class="name">TikTok</div>
+        <a href="https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically" target="_blank" class="link" data-offer>Скачать в Google Play</a>
+        <div class="checked">✓ Скачано</div>
+    </div>
 </div>
 <button class="check-download" id="checkDownload">Проверить скачивание</button>
 <div class="error-badge" id="homeError">Вы не выполнили условия</div>
@@ -710,7 +749,7 @@ main{padding:40px 32px;display:flex;justify-content:center;position:relative;z-i
 
 <section class="screen" id="screen-pay">
 <div class="card"><h2>Оплата промокода</h2><p class="sub">Оплатите покупкой скина</p>
-<div class="skin-card"><div class="skin-name">G22 «Flock»</div><div class="skin-pattern" id="skinPattern">Pattern: —</div><div class="price"><span class="coin">🪙</span><span id="payPrice">0</span> Gold</div></div>
+<div class="skin-card"><div class="skin-name">G22 «Flock»</div><div class="skin-pattern" id="skinPattern">Pattern: —</div><div class="price"><img src="images/cold.jpg" class="coin-img" alt="Gold" onerror="this.outerHTML='🪙'"><span id="payPrice">0</span> Gold</div></div>
 <button class="btn-main active" id="payConfirm">Оплатить</button><p class="msg" id="payMsg"></p>
 <button class="back-link" data-back>← На главную</button></div>
 </section>
@@ -847,6 +886,8 @@ window.firebaseLibs = {
 
 <!-- Основной скрипт логики -->
 <script>
+const COIN_HTML = '<img src="images/cold.jpg" class="coin-img" alt="Gold" onerror="this.outerHTML=\'🪙\'">';
+
 const casesData = [
     { id: 'c1', name: 'Безумный Карнавал', price: 25, img: 'images/boxs/case1.jpg' },
     { id: 'c2', name: 'Сумасшедший Дроп', price: 99, img: 'images/boxs/case2.jpg' },
@@ -1114,7 +1155,12 @@ function showToast(text, isBlue=false){
     toastTimer=setTimeout(()=>toast.classList.remove('show'),3000);
 }
 const goldAnim=document.getElementById('goldAnim');
-function playGoldAnim(amount){goldAnim.textContent=`${amount>0?'+':''}${amount} 🪙`;goldAnim.classList.remove('play');void goldAnim.offsetWidth;goldAnim.classList.add('play')}
+function playGoldAnim(amount){
+    goldAnim.innerHTML=`${amount>0?'+':''}${amount} ${COIN_HTML}`;
+    goldAnim.classList.remove('play');
+    void goldAnim.offsetWidth;
+    goldAnim.classList.add('play');
+}
 
 // ==========================================
 // ОТРИСОВКА КЕЙСОВ
@@ -1479,7 +1525,7 @@ function renderUpgraderInventory() {
         el.innerHTML = `
             <img src="${skin.img}" onerror="this.style.opacity='0'">
             <div class="inv-name">${skin.name}</div>
-            <div class="inv-price">${skin.price} 🪙</div>
+            <div class="inv-price">${skin.price} ${COIN_HTML}</div>
             <div class="inv-rarity ${skin.rarity}">${skin.rarity}</div>
         `;
         el.onclick = () => selectUpgBet(skin);
@@ -1501,7 +1547,7 @@ function renderUpgraderInventory() {
         el.innerHTML = `
             <img src="${skin.img}" onerror="this.style.opacity='0'">
             <div class="inv-name">${skin.name}</div>
-            <div class="inv-price">${skin.price} 🪙</div>
+            <div class="inv-price">${skin.price} ${COIN_HTML}</div>
             <div class="inv-rarity ${skin.rarity}">${skin.rarity}</div>
         `;
         el.onclick = () => selectUpgTarget(skin);
@@ -1529,8 +1575,8 @@ function updateUpgraderUI() {
     const bet = state.upgBet;
     const target = state.upgTarget;
 
-    upgBetInfo.textContent = bet ? `${bet.price} 🪙` : '—';
-    upgTargetInfo.textContent = target ? `${target.price} 🪙` : '—';
+    upgBetInfo.innerHTML = bet ? `${bet.price} ${COIN_HTML}` : '—';
+    upgTargetInfo.innerHTML = target ? `${target.price} ${COIN_HTML}` : '—';
 
     if (state.upgSpinning || state.upgPendingWin) {
         upgBtn.classList.remove('active');
@@ -1541,7 +1587,7 @@ function updateUpgraderUI() {
     if (bet && target) {
         const chance = bet.price / (bet.price + target.price) * 100;
         const winSum = bet.price + target.price;
-        upgWinInfo.textContent = `${winSum} 🪙`;
+        upgWinInfo.innerHTML = `${winSum} ${COIN_HTML}`;
         upgChanceInfo.textContent = chance.toFixed(2) + '%';
         wheelChance.textContent = chance.toFixed(2) + '%';
 
@@ -1674,21 +1720,21 @@ upgBtn.addEventListener('click', () => {
 
                 state.upgPendingWin = { bet, target, coef, targetPayout, totalPayout, isJackpot };
                 upgCollectBtn.classList.add('show');
-                upgCollectBtn.textContent = isJackpot
-                    ? `💥 Забрать ДЖЕКПОТ ${totalPayout} 🪙`
-                    : `Забрать ${totalPayout} 🪙`;
+                upgCollectBtn.innerHTML = isJackpot
+                    ? `💥 Забрать ДЖЕКПОТ ${totalPayout} ${COIN_HTML}`
+                    : `Забрать ${totalPayout} ${COIN_HTML}`;
 
                 if (isJackpot) {
-                    upgResult.textContent = `💥 ДЖЕКПОТ! ${target.name} ×2 (+${totalPayout} 🪙)`;
+                    upgResult.innerHTML = `💥 ДЖЕКПОТ! ${target.name} ×2 (+${totalPayout} ${COIN_HTML})`;
                     upgResult.className = 'upg-result win';
                     triggerJackpotEffect();
                 } else {
                     // Коэффициенты скрыты — без показа множителя
-                    upgResult.textContent = `Выигрыш! ${target.name} (+${totalPayout} 🪙)`;
+                    upgResult.innerHTML = `Выигрыш! ${target.name} (+${totalPayout} ${COIN_HTML})`;
                     upgResult.className = 'upg-result win';
                 }
             } else {
-                upgResult.textContent = `Проигрыш. Потеряно ${bet.price} 🪙`;
+                upgResult.innerHTML = `Проигрыш. Потеряно ${bet.price} ${COIN_HTML}`;
                 upgResult.className = 'upg-result lose';
                 state.upgBet = null;
                 state.upgTarget = null;
@@ -1709,7 +1755,7 @@ upgCollectBtn.addEventListener('click', () => {
 
     setBalance(state.balance + totalPayout);
     playGoldAnim(totalPayout);
-    upgResult.textContent = `Забрано ${totalPayout} 🪙`;
+    upgResult.innerHTML = `Забрано ${totalPayout} ${COIN_HTML}`;
     upgResult.className = 'upg-result win';
     updateUpgraderUI();
 });
@@ -1805,7 +1851,7 @@ function addWithdrawRow(id, amount, pattern){
     row.className='wm-row';
     row.innerHTML=`
         <span class="row-id">ID: ${id}</span>
-        <span class="row-amount">${amount} 🪙</span>
+        <span class="row-amount">${amount} ${COIN_HTML}</span>
         <span class="row-pattern">Pattern: #${pattern}</span>
         <span class="row-status">В обработке</span>`;
     wmHistory.prepend(row);
@@ -1901,23 +1947,23 @@ loginNext.addEventListener('click', async () => {
     if(loginNext.disabled) return;
     const email = loginEmail.value.trim();
     const password = loginPassword.value;
-    if (!window.firebaseLibs || !window.db) {
+    if (!window.firebaseLibs || !window.db || !window.firebaseAuth) {
         showToast("Подождите, сервер загружается...");
         return;
     }
     loginNext.textContent = 'Вход...';
     loginNext.disabled = true;
     try {
-        await window.firebaseLibs.signInWithEmailAndPassword(auth, email, password);
+        await window.firebaseLibs.signInWithEmailAndPassword(window.firebaseAuth, email, password);
         loginMsg.textContent = 'Вход выполнен!';
         loginMsg.className = 'msg success';
         setTimeout(()=>{ showScreen('screen-home'); loginMsg.textContent=''; resetLogin(); }, 900);
     } catch (error) {
         if (error.code === 'auth/user-not-found') {
             try {
-                await window.firebaseLibs.createUserWithEmailAndPassword(auth, email, password);
+                await window.firebaseLibs.createUserWithEmailAndPassword(window.firebaseAuth, email, password);
                 const currentBalance = state.balance;
-                await window.firebaseLibs.setDoc(window.firebaseLibs.doc(window.db, "users", auth.currentUser.uid), {
+                await window.firebaseLibs.setDoc(window.firebaseLibs.doc(window.db, "users", window.firebaseAuth.currentUser.uid), {
                     email: email,
                     balance: currentBalance,
                     offersClaimed: state.offersClaimed,
